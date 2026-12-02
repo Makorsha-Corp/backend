@@ -93,6 +93,7 @@ class OrderTemplateResponse(BaseModel):
     next_generation_date: date | None = None
     last_generated_date: date | None = None
     is_active: bool
+    is_tour_sample: bool = False
     generate_days_before: int
     auto_approve: bool
     requires_approval: bool

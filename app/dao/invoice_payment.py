@@ -73,10 +73,14 @@ class InvoicePaymentDAO(BaseDAO[InvoicePayment, InvoicePaymentCreate, InvoicePay
         Returns:
             List of payments in the date range
         """
+        from app.models.account_invoice import AccountInvoice
+
         return (
             db.query(InvoicePayment)
+            .join(AccountInvoice, InvoicePayment.invoice_id == AccountInvoice.id)
             .filter(
                 InvoicePayment.workspace_id == workspace_id,
+                AccountInvoice.is_tour_sample.is_(False),
                 InvoicePayment.payment_date >= start_date,
                 InvoicePayment.payment_date <= end_date
             )

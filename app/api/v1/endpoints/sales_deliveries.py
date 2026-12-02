@@ -17,8 +17,13 @@ from app.schemas.sales_delivery import (
     SalesDeliveryCreate,
     SalesDeliveryEditRequest,
     SalesDeliveryResponse,
+    SalesDeliveryUpdate,
 )
-from app.schemas.sales_delivery_item import SalesDeliveryItemInput
+from app.schemas.sales_delivery_item import (
+    SalesDeliveryItemCreate,
+    SalesDeliveryItemInput,
+    SalesDeliveryItemListResponse,
+)
 from app.schemas.sales_order import SalesOrderResponse
 from app.services.sales_service import sales_service
 
@@ -195,6 +200,7 @@ def cancel_delivery(
 
 @router.get(
     "/{delivery_id}/items/",
+    response_model=list[SalesDeliveryItemListResponse],
     status_code=status.HTTP_200_OK,
     summary="Get delivery items",
     description="Get all line items for a delivery."

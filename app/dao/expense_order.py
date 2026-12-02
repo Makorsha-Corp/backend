@@ -127,7 +127,10 @@ def _apply_expense_order_hub_filters(
     exclude_complete: bool = True,
     exclude_voided: bool = True,
 ) -> Query:
-    query = query.filter(ExpenseOrder.workspace_id == workspace_id)
+    query = query.filter(
+        ExpenseOrder.workspace_id == workspace_id,
+        ExpenseOrder.is_tour_sample.is_(False),
+    )
 
     if expense_category:
         query = query.filter(ExpenseOrder.expense_category == expense_category)

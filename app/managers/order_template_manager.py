@@ -14,6 +14,7 @@ from app.schemas.order_template import (
     OrderTemplateItemUpdate,
     OrderTemplateUpdate,
 )
+from app.services.expense_tour_sample import reject_tour_template_action
 
 
 class OrderTemplateManager(BaseManager[OrderTemplate]):
@@ -58,6 +59,7 @@ class OrderTemplateManager(BaseManager[OrderTemplate]):
         record = self.tpl_dao.get_by_id_and_workspace(session, id=tpl_id, workspace_id=workspace_id)
         if not record:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Order template with ID {tpl_id} not found")
+        reject_tour_template_action(record, "Tour expense templates cannot be edited.")
 
         update_dict = data.model_dump(exclude_unset=True, exclude_none=True)
         update_dict['updated_by'] = user_id
@@ -85,6 +87,7 @@ class OrderTemplateManager(BaseManager[OrderTemplate]):
         record = self.tpl_dao.get_by_id_and_workspace(session, id=tpl_id, workspace_id=workspace_id)
         if not record:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Order template with ID {tpl_id} not found")
+        reject_tour_template_action(record, "Tour expense templates cannot be deactivated.")
         if not record.is_active:
             return  # Already deleted — idempotent
         self.tpl_dao.update(session, db_obj=record, obj_in={'is_active': False, 'updated_by': user_id})
@@ -98,6 +101,7 @@ class OrderTemplateManager(BaseManager[OrderTemplate]):
         tpl = self.tpl_dao.get_by_id_and_workspace(session, id=tpl_id, workspace_id=workspace_id)
         if not tpl:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order template not found")
+        reject_tour_template_action(tpl, "Tour expense templates cannot be edited.")
 
         existing = self.item_dao.get_by_template(session, order_template_id=tpl_id, workspace_id=workspace_id)
         next_line = max((i.line_number for i in existing), default=0) + 1
@@ -121,6 +125,9 @@ class OrderTemplateManager(BaseManager[OrderTemplate]):
         record = self.item_dao.get_by_id_and_workspace(session, id=item_id, workspace_id=workspace_id)
         if not record:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template item not found")
+        tpl = self.tpl_dao.get_by_id_and_workspace(session, id=record.order_template_id, workspace_id=workspace_id)
+        if tpl:
+            reject_tour_template_action(tpl, "Tour expense templates cannot be edited.")
         update_dict = data.model_dump(exclude_unset=True, exclude_none=True)
 
         if 'quantity' in update_dict or 'unit_price' in update_dict:
@@ -135,6 +142,9 @@ class OrderTemplateManager(BaseManager[OrderTemplate]):
         record = self.item_dao.get_by_id_and_workspace(session, id=item_id, workspace_id=workspace_id)
         if not record:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template item not found")
+        tpl = self.tpl_dao.get_by_id_and_workspace(session, id=record.order_template_id, workspace_id=workspace_id)
+        if tpl:
+            reject_tour_template_action(tpl, "Tour expense templates cannot be edited.")
         session.delete(record)
         session.flush()
         return record

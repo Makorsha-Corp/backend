@@ -6,6 +6,7 @@ before Alembic attempts to autogenerate migrations
 """
 # ruff: noqa: F401  (imports register every model with Base.metadata for Alembic — they look unused but must stay)
 from app.db.base_class import Base
+from app.models.workspace_shift import WorkspaceShift
 from app.models.access_control import AccessControl
 from app.models.account import Account
 from app.models.account_invoice import AccountInvoice
@@ -49,6 +50,8 @@ from app.models.miscellaneous_project_cost import MiscellaneousProjectCost
 from app.models.mobile_upload_session import MobileUploadSession
 from app.models.notification import Notification
 
+from app.models.work_order_program import WorkOrderProgram
+from app.models.purchase_order_return import PurchaseOrderReturn, PurchaseOrderReturnItem
 # Order Templates
 from app.models.order_template import OrderTemplate
 from app.models.order_template_item import OrderTemplateItem
@@ -62,7 +65,6 @@ from app.models.production_batch import ProductionBatch
 from app.models.production_batch_item import ProductionBatchItem
 from app.models.production_batch_stage_log import ProductionBatchStageLog
 from app.models.production_formula import ProductionFormula
-from app.models.production_formula_item import ProductionFormulaItem
 from app.models.production_formula_stage import ProductionFormulaStage
 
 # Production
@@ -120,3 +122,12 @@ from app.models.workspace import Workspace
 from app.models.workspace_audit_log import WorkspaceAuditLog
 from app.models.workspace_invitation import WorkspaceInvitation
 from app.models.workspace_member import WorkspaceMember
+from app.models.production_line_machine import ProductionLineMachine
+from app.models.production_batch_program import ProductionBatchProgram
+from app.models.production_route import ProductionRoute, ProductionRouteStep
+from app.models.production_formula_stage_item import ProductionFormulaStageItem
+from app.models.production_formula_stage_parameter import ProductionFormulaStageParameter
+from app.models.production_batch_stage_item import ProductionBatchStageItem
+from app.models.production_batch_stage_parameter import ProductionBatchStageParameter
+from app.models.production_batch_event import ProductionBatchEvent
+from app.models.help_ticket_event import HelpTicketEvent

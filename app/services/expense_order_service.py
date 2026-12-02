@@ -264,6 +264,10 @@ class ExpenseOrderService(BaseService):
 
     def delete_expense_order(self, db: Session, eo_id: int, workspace_id: int) -> None:
         try:
+            eo = self.manager.get_expense_order(db, eo_id, workspace_id)
+            from app.services.expense_tour_sample import reject_tour_sample_action
+
+            reject_tour_sample_action(eo, "Sample expense orders cannot be deleted.")
             self.manager.delete_expense_order(db, eo_id=eo_id, workspace_id=workspace_id)
             self._commit_transaction(db)
         except Exception:
@@ -322,6 +326,9 @@ class ExpenseOrderService(BaseService):
         """Void a pre-completion expense order and delete its draft invoice, if any."""
         try:
             eo = self.manager.get_expense_order(db, eo_id, workspace_id)
+            from app.services.expense_tour_sample import reject_tour_sample_action
+
+            reject_tour_sample_action(eo, "Sample expense orders cannot be voided.")
 
             if eo.voided:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Expense order is already voided')
@@ -447,7 +454,7 @@ class ExpenseOrderService(BaseService):
             invoice_amount=Decimal("0.00"),  # recalculated after items sync
             invoice_number=None,
             vendor_invoice_number=None,
-            invoice_date=date.today(),
+            invoice_date=eo.expense_date,
             due_date=eo.due_date,
             description=f"Auto-created from expense order {eo.expense_number}",
             notes=eo.description,
@@ -471,6 +478,8 @@ class ExpenseOrderService(BaseService):
             raise
 
         eo.invoice_id = invoice.id
+        if eo.is_tour_sample:
+            invoice.is_tour_sample = True
         db.flush()
 
         eo_items = self.manager.get_items(db, eo.id, workspace_id)
@@ -670,6 +679,51 @@ class ExpenseOrderService(BaseService):
             self._commit_transaction(db)
             db.refresh(record)
             return record
+        except Exception:
+            self._rollback_transaction(db)
+            raise
+
+    def get_tour_sample(self, db: Session, workspace_id: int, user_id: int):
+        from app.dao.order_template import order_template_item_dao
+        from app.schemas.expense_order import ExpenseOrderResponse, ExpenseTourSampleResponse
+        from app.schemas.order_template import OrderTemplateItemResponse
+        from app.services.expense_tour_sample import (
+            ensure_expense_tour_sample,
+            ensure_expense_tour_template,
+        )
+
+        try:
+            tpl = ensure_expense_tour_template(db, workspace_id=workspace_id, user_id=user_id)
+            eo = ensure_expense_tour_sample(db, workspace_id=workspace_id, user_id=user_id)
+            items = order_template_item_dao.get_by_template(
+                db, order_template_id=tpl.id, workspace_id=workspace_id
+            )
+            self._commit_transaction(db)
+            db.refresh(eo)
+            db.refresh(tpl)
+            base = ExpenseOrderResponse.model_validate(eo).model_dump()
+            return ExpenseTourSampleResponse(
+                **base,
+                tour_template_id=tpl.id,
+                tour_template_name=tpl.template_name,
+                tour_template_items=[OrderTemplateItemResponse.model_validate(i) for i in items],
+            )
+        except Exception:
+            self._rollback_transaction(db)
+            raise
+
+    def reset_tour_sample(self, db: Session, workspace_id: int, user_id: int) -> ExpenseOrder:
+        from app.services.expense_tour_sample import (
+            apply_expense_tour_template,
+            ensure_expense_tour_sample,
+        )
+
+        try:
+            eo = ensure_expense_tour_sample(db, workspace_id=workspace_id, user_id=user_id)
+            apply_expense_tour_template(db, eo, user_id=user_id)
+            self._commit_transaction(db)
+            db.refresh(eo)
+            return eo
         except Exception:
             self._rollback_transaction(db)
             raise

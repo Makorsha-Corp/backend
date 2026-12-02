@@ -6,6 +6,9 @@ from app.core.exceptions import BusinessRuleError, NotFoundError
 from app.managers.production_line_manager import production_line_manager
 from app.models.production_line import ProductionLine
 from app.services.base_service import BaseService
+from app.core.exceptions import NotFoundError, BusinessRuleError
+from app.schemas.production_line import ProductionLineCreate, ProductionLineUpdate, ProductionLineResponse
+from app.utils.production_line_response import build_production_line_response, build_production_line_responses
 
 
 class ProductionLineService(BaseService):
@@ -25,25 +28,10 @@ class ProductionLineService(BaseService):
     def create_production_line(
         self,
         db: Session,
-        line_in: "ProductionLineCreate",
+        line_in: ProductionLineCreate,
         workspace_id: int,
         user_id: int
-    ) -> ProductionLine:
-        """
-        Create a new production line.
-
-        Args:
-            db: Database session
-            line_in: Production line creation data
-            workspace_id: Workspace ID
-            user_id: User ID creating the line
-
-        Returns:
-            Created production line
-
-        Raises:
-            BusinessRuleError: If factory/machine validation fails
-        """
+    ) -> ProductionLineResponse:
         try:
             production_line = self.production_line_manager.create_production_line(
                 session=db,
@@ -55,7 +43,10 @@ class ProductionLineService(BaseService):
             self._commit_transaction(db)
             db.refresh(production_line)
 
-            return production_line
+            machines = self.production_line_manager.line_machine_dao.get_machines_by_line_ids(
+                db, line_ids=[production_line.id], workspace_id=workspace_id
+            ).get(production_line.id, [])
+            return build_production_line_response(production_line, machines)
 
         except ValueError as e:
             self._rollback_transaction(db)
@@ -69,27 +60,16 @@ class ProductionLineService(BaseService):
         db: Session,
         line_id: int,
         workspace_id: int
-    ) -> ProductionLine:
-        """
-        Get production line by ID.
-
-        Args:
-            db: Database session
-            line_id: Production line ID
-            workspace_id: Workspace ID
-
-        Returns:
-            Production line
-
-        Raises:
-            NotFoundError: If production line not found
-        """
+    ) -> ProductionLineResponse:
         production_line = self.production_line_manager.get_production_line(
             db, line_id, workspace_id
         )
         if not production_line:
             raise NotFoundError(f"Production line with ID {line_id} not found")
-        return production_line
+        machines = self.production_line_manager.line_machine_dao.get_machines_by_line_ids(
+            db, line_ids=[production_line.id], workspace_id=workspace_id
+        ).get(production_line.id, [])
+        return build_production_line_response(production_line, machines)
 
     def get_production_lines(
         self,
@@ -99,22 +79,8 @@ class ProductionLineService(BaseService):
         active_only: bool = False,
         skip: int = 0,
         limit: int = 100
-    ) -> list[ProductionLine]:
-        """
-        Get production lines with optional filtering.
-
-        Args:
-            db: Database session
-            workspace_id: Workspace ID
-            factory_id: Optional filter by factory
-            active_only: If True, only return active lines
-            skip: Number of records to skip
-            limit: Maximum number of records to return
-
-        Returns:
-            List of production lines
-        """
-        return self.production_line_manager.get_production_lines(
+    ) -> list[ProductionLineResponse]:
+        lines = self.production_line_manager.get_production_lines(
             session=db,
             workspace_id=workspace_id,
             factory_id=factory_id,
@@ -122,32 +88,16 @@ class ProductionLineService(BaseService):
             skip=skip,
             limit=limit
         )
+        return build_production_line_responses(db, lines, workspace_id)
 
     def update_production_line(
         self,
         db: Session,
         line_id: int,
-        line_in: "ProductionLineUpdate",
+        line_in: ProductionLineUpdate,
         workspace_id: int,
         user_id: int
-    ) -> ProductionLine:
-        """
-        Update an existing production line.
-
-        Args:
-            db: Database session
-            line_id: Production line ID
-            line_in: Production line update data
-            workspace_id: Workspace ID
-            user_id: User ID updating the line
-
-        Returns:
-            Updated production line
-
-        Raises:
-            NotFoundError: If production line not found
-            BusinessRuleError: If validation fails
-        """
+    ) -> ProductionLineResponse:
         try:
             production_line = self.production_line_manager.update_production_line(
                 session=db,
@@ -160,7 +110,10 @@ class ProductionLineService(BaseService):
             self._commit_transaction(db)
             db.refresh(production_line)
 
-            return production_line
+            machines = self.production_line_manager.line_machine_dao.get_machines_by_line_ids(
+                db, line_ids=[production_line.id], workspace_id=workspace_id
+            ).get(production_line.id, [])
+            return build_production_line_response(production_line, machines)
 
         except ValueError as e:
             self._rollback_transaction(db)
@@ -178,17 +131,6 @@ class ProductionLineService(BaseService):
         line_id: int,
         workspace_id: int
     ) -> None:
-        """
-        Soft delete a production line (set is_active=False).
-
-        Args:
-            db: Database session
-            line_id: Production line ID
-            workspace_id: Workspace ID
-
-        Raises:
-            NotFoundError: If production line not found
-        """
         try:
             self.production_line_manager.delete_production_line(
                 session=db,

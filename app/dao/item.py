@@ -98,6 +98,36 @@ class ItemDAO(BaseDAO[Item, ItemCreate, ItemUpdate]):
             .all()
         )
 
+    def get_by_sku_in_workspace(
+        self,
+        db: Session,
+        *,
+        workspace_id: int,
+        sku: str,
+        exclude_item_id: int | None = None,
+        active_only: bool = True,
+    ) -> Item | None:
+        """
+        Get item by SKU within workspace (SECURITY-CRITICAL).
+
+        Comparison is case-insensitive on trimmed SKU. By default only active items
+        are considered (catalog uniqueness).
+        """
+        sku_key = sku.strip().lower()
+        if not sku_key:
+            return None
+
+        query = db.query(Item).filter(
+            Item.workspace_id == workspace_id,
+            Item.sku.isnot(None),
+            func.lower(func.trim(Item.sku)) == sku_key,
+        )
+        if active_only:
+            query = query.filter(Item.is_active == True)
+        if exclude_item_id is not None:
+            query = query.filter(Item.id != exclude_item_id)
+        return query.first()
+
     def get_active_items_in_workspace(
         self, db: Session, *, workspace_id: int, skip: int = 0, limit: int = 100
     ) -> list[Item]:

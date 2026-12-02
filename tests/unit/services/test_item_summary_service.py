@@ -45,7 +45,8 @@ from app.models.product_ledger import ProductLedger
 from app.models.production_batch import ProductionBatch
 from app.models.production_batch_item import ProductionBatchItem
 from app.models.production_formula import ProductionFormula
-from app.models.production_formula_item import ProductionFormulaItem
+from app.models.production_formula_stage import ProductionFormulaStage
+from app.models.production_formula_stage_item import ProductionFormulaStageItem
 from app.models.production_line import ProductionLine
 from app.models.project import Project
 from app.models.project_component import ProjectComponent
@@ -367,9 +368,17 @@ class Builder:
         return self._row(ProductionFormula, dict(workspace_id=v.W.id, formula_code=code, name=name), over)
 
     def pfl(self, PF, role, **over):
-        return self._row(ProductionFormulaItem, dict(
-            workspace_id=PF.workspace_id, formula_id=PF.id, item_id=self.s.I1.id, item_role=role,
-            quantity=2), over)
+        counts = getattr(self, "_pfl_n", {})
+        n = counts.get(PF.id, 0) + 1
+        counts[PF.id] = n
+        self._pfl_n = counts
+        stage = self._row(ProductionFormulaStage, dict(
+            workspace_id=PF.workspace_id, formula_id=PF.id, stage_order=n, name=f"Step {n}",
+        ), {})
+        return self._row(ProductionFormulaStageItem, dict(
+            workspace_id=PF.workspace_id, formula_stage_id=stage.id, item_id=self.s.I1.id,
+            item_role=role, quantity=2,
+        ), over)
 
     def batch(self, no, d, w="W1", **over):
         v = self._v(w)
@@ -2962,7 +2971,7 @@ def test_ism_us_12__formula_preview_orders_by_formula_id(db, st, mk):
     # Then 1
     assert [f.formula_id for f in ud.formulas] == [pf_id]
     # Then 2
-    tails = _after_order_by(rec, "production_formula_items")
+    tails = _after_order_by(rec, "production_formula_stage_items")
     assert tails and all("production_formulas.id" in t for t in tails)
 
 

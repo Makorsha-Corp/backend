@@ -1,10 +1,13 @@
 """Expense order schemas"""
+from typing import List
+
 from datetime import date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
 from app.schemas.order_hub import ExpenseOrderFinancialSnapshot, OrderHubRecentSummary
+from app.schemas.order_template import OrderTemplateItemResponse
 
 
 class ExpenseOrderItemCreate(BaseModel):
@@ -48,6 +51,7 @@ class ExpenseOrderCreate(BaseModel):
     due_date: date | None = None
     description: str | None = None
     order_template_id: int | None = None
+    production_batch_id: int | None = None
     items: list[ExpenseOrderItemCreate] | None = None
 
 
@@ -66,6 +70,7 @@ class ExpenseOrderUpdate(BaseModel):
     invoice_id: int | None = None
     required_approvals: int | None = None
     description: str | None = None
+    production_batch_id: int | None = None
 
 
 class ExpenseOrderResponse(BaseModel):
@@ -97,8 +102,16 @@ class ExpenseOrderResponse(BaseModel):
     void_note: str | None = None
     voided_at: datetime | None = None
     voided_by: int | None = None
+    production_batch_id: int | None = None
+    is_tour_sample: bool = False
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ExpenseTourSampleResponse(ExpenseOrderResponse):
+    tour_template_id: int
+    tour_template_name: str
+    tour_template_items: List[OrderTemplateItemResponse]
 
 
 class ExpenseOrderHubStatsResponse(BaseModel):

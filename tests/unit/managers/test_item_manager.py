@@ -39,8 +39,8 @@ from app.models.product import Product
 from app.models.production_batch import ProductionBatch
 from app.models.production_batch_item import ProductionBatchItem
 from app.models.production_formula import ProductionFormula
-from app.models.production_formula_item import ProductionFormulaItem
 from app.models.production_formula_stage import ProductionFormulaStage
+from app.models.production_formula_stage_item import ProductionFormulaStageItem
 from app.models.production_line import ProductionLine
 from app.models.project import Project
 from app.models.project_component import ProjectComponent
@@ -4668,7 +4668,10 @@ def test_itm_d_63__a_production_formula_line_of_the_item_does_not_block_the_dele
     Rules: `delete_item` R9a"""
     i1 = mk_item("I1")
     fm = _add(db, ProductionFormula(workspace_id=w1.id, formula_code="FM-ITM-1", name="Zinc mix"))
-    fl = _add(db, ProductionFormulaItem(workspace_id=w1.id, formula_id=fm.id, item_id=i1.id, item_role="input", quantity=3))
+    fs = _add(db, ProductionFormulaStage(workspace_id=w1.id, formula_id=fm.id, stage_order=1, name="Blend"))
+    fl = _add(db, ProductionFormulaStageItem(
+        workspace_id=w1.id, formula_stage_id=fs.id, item_id=i1.id, item_role="input", quantity=3,
+    ))
     before_fl = snap(db, fl)
 
     result = M.delete_item(db, item_id=i1.id, workspace_id=w1.id, user_id=u2.id)

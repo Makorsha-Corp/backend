@@ -115,6 +115,7 @@ class AccountInvoiceDAO(BaseDAO[AccountInvoice, AccountInvoiceCreate, AccountInv
             .filter(
                 AccountInvoice.workspace_id == workspace_id,
                 Account.is_deleted == False,
+                AccountInvoice.is_tour_sample.is_(False),
             )
         )
 
@@ -251,6 +252,7 @@ class AccountInvoiceDAO(BaseDAO[AccountInvoice, AccountInvoiceCreate, AccountInv
             .filter(
                 AccountInvoice.workspace_id == workspace_id,
                 Account.is_deleted == False,
+                AccountInvoice.is_tour_sample.is_(False),
                 AccountInvoice.invoice_type == invoice_type,
                 AccountInvoice.invoice_status != "voided",
                 AccountInvoice.payment_status.in_(["unpaid", "partial", "overdue"]),

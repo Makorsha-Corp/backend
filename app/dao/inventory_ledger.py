@@ -7,12 +7,12 @@ The unified inventory_ledger table holds transactions for ALL inventory types
 (`calculate_balance`, `get_latest_entry`) require `inventory_type` because each
 (factory_id, item_id, inventory_type) tuple is an independent balance bucket.
 """
+from typing import List
+
 from datetime import datetime
 from decimal import Decimal
-
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
-
 from app.dao.base import BaseDAO
 from app.models.enums import InventoryTypeEnum
 from app.models.inventory_ledger import InventoryLedger
@@ -183,6 +183,25 @@ class InventoryLedgerDAO(BaseDAO[InventoryLedger, InventoryLedgerCreate, Invento
             .first()
         )
 
+    def list_for_source(
+        self,
+        db: Session,
+        *,
+        workspace_id: int,
+        source_type: str,
+        source_id: int,
+    ) -> List[InventoryLedger]:
+        return (
+            db.query(InventoryLedger)
+            .filter(
+                InventoryLedger.workspace_id == workspace_id,
+                InventoryLedger.source_type == source_type,
+                InventoryLedger.source_id == source_id,
+            )
+            .order_by(InventoryLedger.id.asc())
+            .all()
+        )
+
     def exists_for_source(
         self,
         db: Session,
@@ -202,6 +221,28 @@ class InventoryLedgerDAO(BaseDAO[InventoryLedger, InventoryLedgerCreate, Invento
             .first()
             is not None
         )
+
+    def sum_total_cost_for_source(
+        self,
+        db: Session,
+        *,
+        workspace_id: int,
+        source_type: str,
+        source_id: int,
+        transaction_type: str,
+    ) -> Decimal:
+        """Sum total_cost for ledger rows attributed to one source."""
+        total = (
+            db.query(func.coalesce(func.sum(InventoryLedger.total_cost), 0))
+            .filter(
+                InventoryLedger.workspace_id == workspace_id,
+                InventoryLedger.source_type == source_type,
+                InventoryLedger.source_id == source_id,
+                InventoryLedger.transaction_type == transaction_type,
+            )
+            .scalar()
+        )
+        return Decimal(str(total or 0))
 
 
 inventory_ledger_dao = InventoryLedgerDAO(InventoryLedger)

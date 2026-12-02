@@ -1,4 +1,6 @@
 """Production Formula schemas"""
+from typing import Optional
+
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,20 +12,40 @@ class ProductionFormulaBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     description: str | None = None
     version: int = Field(default=1, ge=1)
-    estimated_duration_minutes: int | None = Field(None, ge=0)
     is_active: bool = True
     is_default: bool = False
+    route_id: Optional[int] = None
 
 
-class ProductionFormulaCreate(ProductionFormulaBase):
-    """Production formula creation schema (workspace_id and created_by injected by service)"""
+class ProductionFormulaCreate(BaseModel):
+    """Create a recipe. A private route is created per recipe (or copied from another recipe)."""
+    formula_code: str = Field(..., min_length=1, max_length=50)
+    name: str = Field(..., min_length=1, max_length=200)
+    description: str | None = None
+    version: int = Field(default=1, ge=1)
+    is_active: bool = True
+    is_default: bool = False
+    factory_id: int | None = Field(
+        None,
+        description="Required for a blank recipe. Ignored when copy_from_formula_id is set.",
+    )
+    copy_from_formula_id: int | None = Field(
+        None,
+        description="Duplicate path, stages, and stage materials from this recipe.",
+    )
+
+
+class ProductionFormulaCopy(BaseModel):
+    formula_code: str = Field(..., min_length=1, max_length=50)
+    name: str = Field(..., min_length=1, max_length=200)
+    factory_id: int
+    description: str | None = None
 
 
 class ProductionFormulaUpdate(BaseModel):
     """Production formula update schema"""
     name: str | None = Field(None, min_length=1, max_length=200)
     description: str | None = None
-    estimated_duration_minutes: int | None = Field(None, ge=0)
     is_active: bool | None = None
     is_default: bool | None = None
 

@@ -9,8 +9,8 @@ class ProductionBatchItemBase(BaseModel):
     batch_id: int
     item_id: int
     item_role: str = Field(..., pattern=r'^(input|output|waste|byproduct)$')
-    expected_quantity: int | None = Field(None, gt=0)
-    actual_quantity: int | None = Field(None, gt=0)
+    expected_quantity: Decimal | None = Field(None, gt=0)
+    actual_quantity: Decimal | None = Field(None, gt=0)
     source_location_type: str | None = Field(None, max_length=50)
     source_location_id: int | None = None
     destination_location_type: str | None = Field(None, max_length=50)
@@ -25,8 +25,10 @@ class ProductionBatchItemCreate(ProductionBatchItemBase):
 class ProductionBatchItemUpdate(BaseModel):
     """Production batch item update schema"""
     item_role: str | None = Field(None, pattern=r'^(input|output|waste|byproduct)$')
-    expected_quantity: int | None = Field(None, gt=0)
-    actual_quantity: int | None = Field(None, gt=0)
+    expected_quantity: Decimal | None = Field(None, gt=0)
+    actual_quantity: Decimal | None = Field(None, gt=0)
+    # Audit-only: links quantity change events to the step being edited (not persisted on the item).
+    context_batch_stage_log_id: int | None = Field(None, gt=0)
     source_location_type: str | None = Field(None, max_length=50)
     source_location_id: int | None = None
     destination_location_type: str | None = Field(None, max_length=50)
@@ -40,7 +42,7 @@ class ProductionBatchItemInDB(ProductionBatchItemBase):
 
     id: int
     workspace_id: int
-    variance_quantity: int | None = None
+    variance_quantity: Decimal | None = None
     variance_percentage: Decimal | None = None
 
 

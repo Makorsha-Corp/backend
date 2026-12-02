@@ -1,4 +1,6 @@
 """Inventory Manager - business logic for unified inventory"""
+from typing import List
+
 from collections import defaultdict
 from decimal import Decimal
 
@@ -6,6 +8,8 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.dao.factory import factory_dao
+from app.managers.item_manager import item_manager
+from app.models.item import Item
 from app.dao.inventory import inventory_dao
 from app.dao.inventory_ledger import inventory_ledger_dao
 from app.dao.purchase_order import purchase_order_dao, purchase_order_item_dao
@@ -15,7 +19,9 @@ from app.models.enums import InventoryTypeEnum
 from app.models.inventory import Inventory
 from app.schemas.inventory import (
     InventoryCreate,
+    InventoryItemTagSummary,
     InventoryListResponse,
+    InventoryResponse,
     InventoryStatsByTypeRow,
     InventoryStatsResponse,
     InventoryUpdate,
@@ -39,7 +45,7 @@ class InventoryManager(BaseManager[Inventory]):
         self, session: Session, data: InventoryCreate,
         workspace_id: int, user_id: int
     ) -> Inventory:
-        """Create inventory record. Validates factory exists."""
+        """Create a storage row, or add qty onto the row that already exists for this item, type, and factory."""
         factory = factory_dao.get_by_id_and_workspace(
             session, id=data.factory_id, workspace_id=workspace_id
         )
@@ -49,15 +55,20 @@ class InventoryManager(BaseManager[Inventory]):
                 detail=f"Factory with ID {data.factory_id} not found"
             )
 
-        # Check for duplicate
         existing = self.inv_dao.get_by_factory_item_type(
             session, factory_id=data.factory_id, item_id=data.item_id,
             inventory_type=data.inventory_type, workspace_id=workspace_id
         )
         if existing:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Inventory record already exists for this item/type/factory combination"
+            added = data.qty if data.qty is not None else 0
+            update = InventoryUpdate(qty=existing.qty + added)
+            if data.avg_price is not None:
+                update.avg_price = data.avg_price
+            if data.note:
+                update.note = data.note
+            return self.update_inventory(
+                session, inv_id=existing.id, data=update,
+                workspace_id=workspace_id, user_id=user_id,
             )
 
         inv_dict = data.model_dump()
@@ -148,6 +159,55 @@ class InventoryManager(BaseManager[Inventory]):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Inventory record with ID {inv_id} not found")
         return record
 
+    def inventory_to_response(
+        self, session: Session, *, workspace_id: int, record: Inventory
+    ) -> InventoryResponse:
+        """Build API response with item tags and SKU."""
+        return self.inventory_records_to_responses(session, workspace_id=workspace_id, records=[record])[0]
+
+    def inventory_records_to_responses(
+        self, session: Session, *, workspace_id: int, records: List[Inventory]
+    ) -> List[InventoryResponse]:
+        """Enrich inventory ORM rows with catalog tags and SKU (batch)."""
+        if not records:
+            return []
+
+        item_ids = list({record.item_id for record in records})
+        tags_by_item = item_manager.get_tags_for_items(
+            session, item_ids=item_ids, workspace_id=workspace_id
+        )
+        sku_rows = (
+            session.query(Item.id, Item.sku)
+            .filter(Item.id.in_(item_ids), Item.workspace_id == workspace_id)
+            .all()
+        )
+        sku_by_item_id = {row_id: sku for row_id, sku in sku_rows}
+
+        responses: List[InventoryResponse] = []
+        for record in records:
+            tag_models = tags_by_item.get(record.item_id, [])
+            item_tags = [
+                InventoryItemTagSummary(
+                    id=tag.id,
+                    name=tag.name,
+                    tag_code=tag.tag_code,
+                    color=tag.color,
+                    icon=tag.icon,
+                    is_system_tag=tag.is_system_tag,
+                )
+                for tag in tag_models
+            ]
+            base = InventoryResponse.model_validate(record)
+            responses.append(
+                base.model_copy(
+                    update={
+                        "item_sku": sku_by_item_id.get(record.item_id),
+                        "item_tags": item_tags,
+                    }
+                )
+            )
+        return responses
+
     def list_inventory(
         self, session: Session, workspace_id: int,
         inventory_type: InventoryTypeEnum | None = None,
@@ -194,8 +254,11 @@ class InventoryManager(BaseManager[Inventory]):
             search=search,
             include_zero_qty=include_zero_qty,
         )
+        enriched_items = self.inventory_records_to_responses(
+            session, workspace_id=workspace_id, records=items
+        )
         return InventoryListResponse(
-            items=items,
+            items=enriched_items,
             total=total,
             skip=skip,
             limit=limit,
@@ -230,7 +293,7 @@ class InventoryManager(BaseManager[Inventory]):
                 InventoryStatsByTypeRow(
                     inventory_type=row_type,
                     unique_item_count=int(unique_count or 0),
-                    total_qty=int(type_qty or 0),
+                    total_qty=Decimal(str(type_qty or 0)),
                 )
                 for row_type, unique_count, type_qty in by_type_rows
             ],

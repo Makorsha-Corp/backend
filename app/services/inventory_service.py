@@ -10,6 +10,7 @@ from app.schemas.inventory import (
     InventoryListResponse,
     InventoryStatsResponse,
     InventoryUpdate,
+    InventoryResponse,
 )
 from app.schemas.inventory_incoming import ItemIncomingSummary
 from app.services.base_service import BaseService
@@ -25,12 +26,12 @@ class InventoryService(BaseService):
     def create_inventory(
         self, db: Session, inv_in: InventoryCreate,
         workspace_id: int, user_id: int
-    ) -> Inventory:
+    ) -> InventoryResponse:
         try:
             record = self.manager.create_inventory(db, data=inv_in, workspace_id=workspace_id, user_id=user_id)
             self._commit_transaction(db)
             db.refresh(record)
-            return record
+            return self.manager.inventory_to_response(db, workspace_id=workspace_id, record=record)
         except Exception:
             self._rollback_transaction(db)
             raise
@@ -38,18 +39,19 @@ class InventoryService(BaseService):
     def update_inventory(
         self, db: Session, inv_id: int, inv_in: InventoryUpdate,
         workspace_id: int, user_id: int
-    ) -> Inventory:
+    ) -> InventoryResponse:
         try:
             record = self.manager.update_inventory(db, inv_id=inv_id, data=inv_in, workspace_id=workspace_id, user_id=user_id)
             self._commit_transaction(db)
             db.refresh(record)
-            return record
+            return self.manager.inventory_to_response(db, workspace_id=workspace_id, record=record)
         except Exception:
             self._rollback_transaction(db)
             raise
 
-    def get_inventory(self, db: Session, inv_id: int, workspace_id: int) -> Inventory:
-        return self.manager.get_inventory(db, inv_id, workspace_id)
+    def get_inventory(self, db: Session, inv_id: int, workspace_id: int) -> InventoryResponse:
+        record = self.manager.get_inventory(db, inv_id, workspace_id)
+        return self.manager.inventory_to_response(db, workspace_id=workspace_id, record=record)
 
     def list_inventory(
         self, db: Session, workspace_id: int,
@@ -116,12 +118,12 @@ class InventoryService(BaseService):
             session=db, workspace_id=workspace_id, factory_id=factory_id
         )
 
-    def delete_inventory(self, db: Session, inv_id: int, workspace_id: int, user_id: int) -> Inventory:
+    def delete_inventory(self, db: Session, inv_id: int, workspace_id: int, user_id: int) -> InventoryResponse:
         try:
             record = self.manager.delete_inventory(db, inv_id=inv_id, workspace_id=workspace_id, user_id=user_id)
             self._commit_transaction(db)
             db.refresh(record)
-            return record
+            return self.manager.inventory_to_response(db, workspace_id=workspace_id, record=record)
         except Exception:
             self._rollback_transaction(db)
             raise

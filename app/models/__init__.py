@@ -4,6 +4,7 @@ Alembic discovers models via app/db/base.py — keep imports there in sync with 
 """
 
 # Workspace multi-tenancy models
+from app.models.workspace_shift import WorkspaceShift
 from app.models.access_control import AccessControl
 
 # Accounts & Financial
@@ -56,6 +57,13 @@ from app.models.machine_section_assignment import MachineSectionAssignment
 from app.models.miscellaneous_project_cost import MiscellaneousProjectCost
 from app.models.notification import Notification
 
+from app.models.production_line_machine import ProductionLineMachine
+from app.models.production_route import ProductionRoute, ProductionRouteStep
+from app.models.production_formula_stage_item import ProductionFormulaStageItem
+from app.models.production_batch_program import ProductionBatchProgram
+from app.models.production_batch_stage_item import ProductionBatchStageItem
+from app.models.production_batch_event import ProductionBatchEvent
+
 # Order System (New Split Architecture)
 from app.models.order_template import OrderTemplate
 from app.models.order_template_item import OrderTemplateItem
@@ -70,7 +78,6 @@ from app.models.production_batch import ProductionBatch
 from app.models.production_batch_item import ProductionBatchItem
 from app.models.production_batch_stage_log import ProductionBatchStageLog
 from app.models.production_formula import ProductionFormula
-from app.models.production_formula_item import ProductionFormulaItem
 from app.models.production_formula_stage import ProductionFormulaStage
 
 # Production Module
@@ -125,11 +132,13 @@ from app.models.workspace import Workspace
 from app.models.workspace_audit_log import WorkspaceAuditLog
 from app.models.workspace_invitation import WorkspaceInvitation
 from app.models.workspace_member import WorkspaceMember
+from app.models.work_order_program import WorkOrderProgram
 
 __all__ = [
     # Workspace models
     "SubscriptionPlan",
     "Workspace",
+    "WorkspaceShift",
     "WorkspaceMember",
     "WorkspaceInvitation",
     "WorkspaceAuditLog",
@@ -152,9 +161,14 @@ __all__ = [
     "ProjectComponentItemLedger",
     # Production Module
     "ProductionLine",
+    "ProductionLineMachine",
     "ProductionFormula",
-    "ProductionFormulaItem",
+    "ProductionRoute",
+    "ProductionRouteStep",
+    "ProductionFormulaStage",
+    "ProductionFormulaStageItem",
     "ProductionBatch",
+    "ProductionBatchProgram",
     "ProductionBatchItem",
     # Order System (New Split Architecture)
     "OrderTemplate",

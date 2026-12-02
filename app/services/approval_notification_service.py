@@ -27,7 +27,18 @@ ORDER_PREFIX = {
 }
 
 
-def format_order_ref(entity_type: str, entity_id: int) -> str:
+def format_order_ref(entity_type: str, entity_id: int, order: Any = None) -> str:
+    if order is not None:
+        for attr in (
+            "po_number",
+            "transfer_number",
+            "expense_number",
+            "work_order_number",
+            "sales_order_number",
+        ):
+            value = getattr(order, attr, None)
+            if value:
+                return str(value)
     prefix = ORDER_PREFIX.get(entity_type)
     if prefix:
         return f"{prefix}-{entity_id}"
@@ -39,6 +50,44 @@ def _active_member_ids(db: Session, workspace_id: int) -> set[int]:
         db, workspace_id=workspace_id, status="active"
     )
     return {member.user_id for member in members}
+
+
+def _is_purchase_tour_sample(
+    db: Session, *, entity_type: str, entity_id: int, workspace_id: int
+) -> bool:
+    if entity_type != "purchase_order":
+        return False
+    from app.managers.purchase_order_manager import purchase_order_manager
+
+    try:
+        po = purchase_order_manager.get_purchase_order(db, entity_id, workspace_id)
+    except Exception:
+        return False
+    return bool(getattr(po, "is_tour_sample", False))
+
+
+def _is_expense_tour_sample(
+    db: Session, *, entity_type: str, entity_id: int, workspace_id: int
+) -> bool:
+    if entity_type != "expense_order":
+        return False
+    from app.managers.expense_order_manager import expense_order_manager
+
+    try:
+        eo = expense_order_manager.get_expense_order(db, entity_id, workspace_id)
+    except Exception:
+        return False
+    return bool(getattr(eo, "is_tour_sample", False))
+
+
+def _is_tour_sample_entity(
+    db: Session, *, entity_type: str, entity_id: int, workspace_id: int
+) -> bool:
+    return _is_purchase_tour_sample(
+        db, entity_type=entity_type, entity_id=entity_id, workspace_id=workspace_id
+    ) or _is_expense_tour_sample(
+        db, entity_type=entity_type, entity_id=entity_id, workspace_id=workspace_id
+    )
 
 
 def _notify_user(
@@ -54,6 +103,10 @@ def _notify_user(
     source_id: int,
     preview: str | None = None,
 ) -> None:
+    if _is_tour_sample_entity(
+        db, entity_type=entity_type, entity_id=entity_id, workspace_id=workspace_id
+    ):
+        return
     allowed = _active_member_ids(db, workspace_id)
     if recipient_user_id not in allowed:
         return
@@ -209,7 +262,7 @@ def notify_approval_assigned(
     order: Any,
     ready_for_approval: bool = False,
 ) -> None:
-    ref = format_order_ref(entity_type, entity_id)
+    ref = format_order_ref(entity_type, entity_id, order)
     actor = _actor_name(db, actor_user_id)
     if ready_for_approval:
         approval_progress = build_approval_preview(db, entity_type, entity_id, workspace_id)
@@ -297,7 +350,7 @@ def notify_invoice_action(
     action: str,
     order: Any,
 ) -> None:
-    ref = format_order_ref(entity_type, entity_id)
+    ref = format_order_ref(entity_type, entity_id, order)
     if action == "draft":
         preview = "Linked payable invoice is in draft — confirm when details look correct"
         title_hint = "draft"

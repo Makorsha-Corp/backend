@@ -37,6 +37,7 @@ class ExpenseOrder(Base):
     # === REFERENCE ===
     expense_number = Column(String(100), nullable=False, index=True)
     # Auto-generated: EXP-2025-001
+    is_tour_sample = Column(Boolean, nullable=False, default=False, server_default="false")
 
     # === TEMPLATE LINKAGE ===
     order_template_id = Column(Integer, ForeignKey("order_templates.id", ondelete="SET NULL"), nullable=True, index=True)
@@ -74,6 +75,9 @@ class ExpenseOrder(Base):
     void_note = Column(Text, nullable=True)
     voided_at = Column(DateTime, nullable=True)
     voided_by = Column(Integer, ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
+    production_batch_id = Column(
+        Integer, ForeignKey("production_batches.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
     # === DESCRIPTION & NOTES ===
     description = Column(Text, nullable=True)
