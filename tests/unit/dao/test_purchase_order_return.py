@@ -383,7 +383,7 @@ def test_prt_gn_04__w2_ignores_w0_and_w1(db, s):
     mk_return(db, s, "PR-2026-021", **_w2(s))
     result = dao.generate_return_number(db, workspace_id=s.W2.id, year=2026)
     # Then 1
-    assert result == "PR-2026-002"
+    assert result == "PR-2026-022"
 
 
 # [claude] PRT-GN-05
@@ -397,7 +397,7 @@ def test_prt_gn_05__w0_ignores_w1_and_w2(db, s):
     mk_return(db, s, "PR-2026-022", **_w2(s))
     result = dao.generate_return_number(db, workspace_id=s.W0.id, year=2026)
     # Then 1
-    assert result == "PR-2026-002"
+    assert result == "PR-2026-012"
 
 
 # [claude] PRT-GN-06
@@ -414,12 +414,12 @@ def test_prt_gn_06__every_status_counts(db, s):
 
 # [claude] PRT-GN-07
 def test_prt_gn_07__hand_made_xyz_counts(db, s):
-    """PRT-GN-07 — a hand-made PR-2026-XYZ counts as one.
+    """PRT-GN-07 — a hand-made PR-2026-XYZ has no numeric suffix, so it does not move the next number.
     Rules: generate_return_number R2."""
     mk_return(db, s, "PR-2026-XYZ")
     result = dao.generate_return_number(db, workspace_id=s.W1.id, year=2026)
     # Then 1
-    assert result == "PR-2026-002"
+    assert result == "PR-2026-001"
 
 
 # [claude] PRT-GN-08
@@ -452,7 +452,7 @@ def test_prt_gn_10__year_1_as_given(db, s):
     mk_return(db, s, "PR-10-001")
     result = dao.generate_return_number(db, workspace_id=s.W1.id, year=1)
     # Then 1
-    assert result == "PR-1-002"
+    assert result == "PR-1-006"
 
 
 # [claude] PRT-GN-11
@@ -590,7 +590,7 @@ def test_prt_gn_17__prefix_case_sensitive(db, s):
     mk_return(db, s, "PR-2026-003")
     result = dao.generate_return_number(db, workspace_id=s.W1.id, year=2026)
     # Then 1
-    assert result == "PR-2026-002"
+    assert result == "PR-2026-004"
 
 
 # =========================================================================== #

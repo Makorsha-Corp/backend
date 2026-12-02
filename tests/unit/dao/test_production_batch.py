@@ -3364,7 +3364,7 @@ def test_bat_gn_01__with_no_rows_the_number_is_001(db, w1):
     # Then 1
     assert isinstance(result, str)
     # Then 2
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # [claude] BAT-GN-02
@@ -3375,7 +3375,7 @@ def test_bat_gn_02__the_year_comes_through_when_both_clocks_agree(db, w1):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2031-001"
+    assert result == "B-2031-001"
 
 
 # [claude] BAT-GN-03
@@ -3387,7 +3387,7 @@ def test_bat_gn_03__the_year_is_the_utc_year_when_the_local_clock_is_already_in_
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2030-001"
+    assert result == "B-2030-001"
 
 
 # [claude] BAT-GN-04
@@ -3399,7 +3399,7 @@ def test_bat_gn_04__the_year_is_the_utc_year_when_the_local_clock_is_still_in_th
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2031-001"
+    assert result == "B-2031-001"
 
 
 # [claude] BAT-GN-05
@@ -3413,7 +3413,7 @@ def test_bat_gn_05__after_001_and_007_comes_008(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-008"
+    assert result == "B-2026-008"
 
 
 # [claude] BAT-GN-06
@@ -3427,7 +3427,7 @@ def test_bat_gn_06__the_highest_number_decides_not_the_newest_row(db, w1, mk_bat
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-008"
+    assert result == "B-2026-008"
 
 
 # [claude] BAT-GN-07
@@ -3440,7 +3440,7 @@ def test_bat_gn_07__after_009_comes_010_padded_to_three_digits(db, w1, mk_batch)
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-010"
+    assert result == "B-2026-010"
 
 
 # [claude] BAT-GN-08
@@ -3453,7 +3453,7 @@ def test_bat_gn_08__after_099_comes_100(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-100"
+    assert result == "B-2026-100"
 
 
 # [claude] BAT-GN-09
@@ -3466,7 +3466,7 @@ def test_bat_gn_09__after_998_comes_999(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-999"
+    assert result == "B-2026-999"
 
 
 # [claude] BAT-GN-10
@@ -3479,7 +3479,7 @@ def test_bat_gn_10__after_999_comes_1000(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-1000"
+    assert result == "B-2026-1000"
 
 
 # [claude] BAT-GN-11
@@ -3492,7 +3492,7 @@ def test_bat_gn_11__after_1000_alone_comes_1001(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-1001"
+    assert result == "B-2026-1001"
 
 
 # [claude] BAT-GN-12
@@ -3506,7 +3506,7 @@ def test_bat_gn_12__rows_of_another_year_do_not_count(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # [claude] BAT-GN-13
@@ -3519,7 +3519,7 @@ def test_bat_gn_13__rows_of_another_workspace_do_not_count(db, w1, w2, l9, mk_ba
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # [claude] BAT-GN-14
@@ -3533,7 +3533,7 @@ def test_bat_gn_14__a_w1_row_counts_for_w1_only_when_w2_has_a_higher_number(db, 
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-004"
+    assert result == "B-2026-004"
 
 
 # [claude] BAT-GN-15
@@ -3546,7 +3546,7 @@ def test_bat_gn_15__another_prefix_with_the_same_year_does_not_count(db, w1, mk_
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # [claude] BAT-GN-16
@@ -3559,7 +3559,7 @@ def test_bat_gn_16__a_cancelled_batch_counts_its_number_is_never_reused(db, w1, 
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-005"
+    assert result == "B-2026-005"
 
 
 # [claude] BAT-GN-17
@@ -3572,7 +3572,7 @@ def test_bat_gn_17__a_completed_batch_counts_its_number_is_never_reused(db, w1, 
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-005"
+    assert result == "B-2026-005"
 
 
 # [claude] BAT-GN-18
@@ -3585,11 +3585,10 @@ def test_bat_gn_18__a_in_progress_batch_counts_its_number_is_never_reused(db, w1
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-005"
+    assert result == "B-2026-005"
 
 
 # [claude] BAT-GN-19
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_19__with_999_and_1000_the_next_is_1001(db, w1, mk_batch):
     """BAT-GN-19 — with 999 and 1000 the next is 1001.
     Rules: `generate_batch_number` R5 [BUG-1333]"""
@@ -3600,11 +3599,10 @@ def test_bat_gn_19__with_999_and_1000_the_next_is_1001(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-1001"
+    assert result == "B-2026-1001"
 
 
 # [claude] BAT-GN-20
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_20__with_1000_stored_before_999_the_next_is_1001(db, w1, mk_batch):
     """BAT-GN-20 — with 1000 stored before 999 the next is 1001.
     Rules: `generate_batch_number` R5 [BUG-1333]"""
@@ -3615,11 +3613,10 @@ def test_bat_gn_20__with_1000_stored_before_999_the_next_is_1001(db, w1, mk_batc
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-1001"
+    assert result == "B-2026-1001"
 
 
 # [claude] BAT-GN-21
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_21__with_999_1000_and_1001_the_next_is_1002(db, w1, mk_batch):
     """BAT-GN-21 — with 999, 1000 and 1001 the next is 1002.
     Rules: `generate_batch_number` R5 [BUG-1333]"""
@@ -3631,11 +3628,10 @@ def test_bat_gn_21__with_999_1000_and_1001_the_next_is_1002(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-1002"
+    assert result == "B-2026-1002"
 
 
 # [claude] BAT-GN-22
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_22__with_9999_and_10000_the_next_is_10001(db, w1, mk_batch):
     """BAT-GN-22 — with 9999 and 10000 the next is 10001.
     Rules: `generate_batch_number` R5 [BUG-1333]"""
@@ -3646,7 +3642,7 @@ def test_bat_gn_22__with_9999_and_10000_the_next_is_10001(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-10001"
+    assert result == "B-2026-10001"
 
 
 # [claude] BAT-GN-23
@@ -3659,7 +3655,7 @@ def test_bat_gn_23__a_batch_of_a_soft_deleted_factory_counts(db, w1, ld, mk_batc
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-005"
+    assert result == "B-2026-005"
 
 
 # [claude] BAT-GN-24
@@ -3673,7 +3669,7 @@ def test_bat_gn_24__the_query_does_not_read_the_parent_tables(db, w1, ld, mk_bat
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-005"
+    assert result == "B-2026-005"
     # Then 2
     sql = recorder.sql()
     assert "factories" not in sql
@@ -3682,7 +3678,6 @@ def test_bat_gn_24__the_query_does_not_read_the_parent_tables(db, w1, ld, mk_bat
 
 
 # [claude] BAT-GN-25
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_25__a_suffix_of_letters_alone_is_ignored(db, w1, mk_batch):
     """BAT-GN-25 — a suffix of letters alone is ignored.
     Rules: `generate_batch_number` R7 [BUG-1333]"""
@@ -3692,11 +3687,10 @@ def test_bat_gn_25__a_suffix_of_letters_alone_is_ignored(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # [claude] BAT-GN-26
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_26__an_empty_suffix_alone_is_ignored(db, w1, mk_batch):
     """BAT-GN-26 — an empty suffix alone is ignored.
     Rules: `generate_batch_number` R7 [BUG-1333]"""
@@ -3706,11 +3700,10 @@ def test_bat_gn_26__an_empty_suffix_alone_is_ignored(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # [claude] BAT-GN-27
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_27__a_mixed_suffix_alone_is_ignored(db, w1, mk_batch):
     """BAT-GN-27 — a mixed suffix alone is ignored.
     Rules: `generate_batch_number` R7 [BUG-1333]"""
@@ -3720,11 +3713,10 @@ def test_bat_gn_27__a_mixed_suffix_alone_is_ignored(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # [claude] BAT-GN-28
-@pytest.mark.xfail(strict=True, reason="BUG-1333: Batch numbers stop working after 999 in a year")
 def test_bat_gn_28__a_suffix_of_letters_beside_005_is_ignored(db, w1, mk_batch):
     """BAT-GN-28 — a suffix of letters beside 005 is ignored.
     Rules: `generate_batch_number` R7 [BUG-1333]"""
@@ -3735,7 +3727,7 @@ def test_bat_gn_28__a_suffix_of_letters_beside_005_is_ignored(db, w1, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-006"
+    assert result == "B-2026-006"
 
 
 # [claude] BAT-GN-29
@@ -3749,7 +3741,7 @@ def test_bat_gn_29__an_empty_suffix_beside_005_sorts_below_it_006(db, w1, mk_bat
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-006"
+    assert result == "B-2026-006"
 
 
 # [claude] BAT-GN-30
@@ -3763,7 +3755,7 @@ def test_bat_gn_30__two_calls_with_no_insert_between_give_the_same_number(db, w1
         result = [dao.generate_batch_number(db, workspace_id=w1.id) for _ in range(2)]
 
     # Then 1
-    assert result == ["BATCH-2026-005", "BATCH-2026-005"]
+        assert result == ["B-2026-005", "B-2026-005"]
     # Then 2
     assert stored_count(db) == before
 
@@ -3783,7 +3775,7 @@ def test_bat_gn_31__writes_nothing_a_pending_row_with_a_higher_number_stays_pend
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-005"
+    assert result == "B-2026-005"
     # Then 2
     assert p in db.new
     # Then 3
@@ -3813,7 +3805,7 @@ def test_bat_gn_32__writes_nothing_a_read_leaves_the_caller_s_unflushed_edit_alo
         result = dao.generate_batch_number(db, workspace_id=w1.id)
 
     # Then 1
-    assert result == "BATCH-2026-005"
+    assert result == "B-2026-005"
     # Then 2
     assert b in db.dirty
     # Then 3
@@ -3832,7 +3824,7 @@ def test_bat_gn_33__a_w1_row_does_not_count_for_w2(db, w2, mk_batch):
         result = dao.generate_batch_number(db, workspace_id=w2.id)
 
     # Then 1
-    assert result == "BATCH-2026-001"
+    assert result == "B-2026-001"
 
 
 # --------------------------------------------------------------------------- #

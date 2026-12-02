@@ -23,7 +23,7 @@ from sqlalchemy import event, func, or_, select
 
 from app.core.exceptions import ValidationError as AppValidationError
 from app.dao.product import product_dao
-from app.managers.product_manager import _quantity_to_int, product_manager
+from app.managers.product_manager import _stock_quantity, product_manager
 from app.models.account import Account
 from app.models.factory import Factory
 from app.models.item import Item
@@ -223,94 +223,77 @@ def record(db):
 
 
 # --------------------------------------------------------------------------- #
-# _quantity_to_int
+# _stock_quantity
 # --------------------------------------------------------------------------- #
 
 def test_prdm_qi_01__whole_decimal_with_two_places_becomes_int(db, s):
-    """PRDM-QI-01 — a whole Decimal with two places becomes an int.
-    Rules: _quantity_to_int R1."""
-    result = _quantity_to_int(Decimal("5.00"), label="Delivery line")
+    """PRDM-QI-01 — a whole Decimal stays a two-place Decimal.
+    Rules: _stock_quantity."""
+    result = _stock_quantity(Decimal("5.00"), label="Delivery line")
 
     # Then 1
-    assert result == 5
+    assert result == Decimal("5.00")
     # Then 2
-    assert type(result) is int
+    assert type(result) is Decimal
 
 
 def test_prdm_qi_02__plain_int_returned_as_is(db, s):
-    """PRDM-QI-02 — a plain int is returned as is.
-    Rules: _quantity_to_int R1."""
-    result = _quantity_to_int(7, label="Delivery line")
+    """PRDM-QI-02 — a plain int becomes a two-place Decimal.
+    Rules: _stock_quantity."""
+    result = _stock_quantity(7, label="Delivery line")
 
     # Then 1
-    assert result == 7
+    assert result == Decimal("7.00")
     # Then 2
-    assert type(result) is int
+    assert type(result) is Decimal
 
 
 def test_prdm_qi_03__zero_returned_as_0(db, s):
-    """PRDM-QI-03 — zero is returned as 0.
-    Rules: _quantity_to_int R1."""
-    result = _quantity_to_int(Decimal(0), label="Return line")
-
-    # Then 1
-    assert result == 0
-    # Then 2
-    assert type(result) is int
+    """PRDM-QI-03 — zero is refused.
+    Rules: _stock_quantity."""
+    with pytest.raises(HTTPException) as exc:
+        _stock_quantity(Decimal(0), label="Return line")
+    assert exc.value.status_code == 400
+    assert exc.value.detail == "Return line quantity must be positive"
 
 
 def test_prdm_qi_04__negative_whole_value_keeps_sign(db, s):
-    """PRDM-QI-04 — a negative whole value keeps its sign.
-    Rules: _quantity_to_int R1."""
-    result = _quantity_to_int(Decimal(-3), label="Return line")
-
-    # Then 1
-    assert result == -3
+    """PRDM-QI-04 — a negative value is refused.
+    Rules: _stock_quantity."""
+    with pytest.raises(HTTPException) as exc:
+        _stock_quantity(Decimal(-3), label="Return line")
+    assert exc.value.status_code == 400
+    assert exc.value.detail == "Return line quantity must be positive"
 
 
 def test_prdm_qi_05__one_whole_unit_is_1(db, s):
-    """PRDM-QI-05 — one whole unit is 1.
-    Rules: _quantity_to_int R1."""
-    result = _quantity_to_int(Decimal("1.00"), label="Delivery line")
+    """PRDM-QI-05 — one whole unit is 1.00.
+    Rules: _stock_quantity."""
+    result = _stock_quantity(Decimal("1.00"), label="Delivery line")
 
     # Then 1
-    assert result == 1
+    assert result == Decimal("1.00")
 
 
 def test_prdm_qi_06__half_unit_refused_with_label(db, s):
-    """PRDM-QI-06 — a half unit is refused with the label in the message.
-    Rules: _quantity_to_int R2, Errors row 1."""
-    # Then 1
-    with pytest.raises(HTTPException) as exc:
-        _quantity_to_int(Decimal("2.5"), label="Delivery line")
-    # Then 2
-    assert exc.value.status_code == 400
-    # Then 3
-    assert exc.value.detail == "Delivery line has a fractional quantity; stock requires whole units"
+    """PRDM-QI-06 — a half unit is kept at two places.
+    Rules: _stock_quantity."""
+    result = _stock_quantity(Decimal("2.5"), label="Delivery line")
+    assert result == Decimal("2.50")
 
 
 def test_prdm_qi_07__one_hundredth_refused_other_label(db, s):
-    """PRDM-QI-07 — one hundredth is refused, with another label.
-    Rules: _quantity_to_int R2."""
-    # Then 1
-    with pytest.raises(HTTPException) as exc:
-        _quantity_to_int(Decimal("0.01"), label="Return line")
-    # Then 2
-    assert exc.value.status_code == 400
-    # Then 3
-    assert exc.value.detail == "Return line has a fractional quantity; stock requires whole units"
+    """PRDM-QI-07 — one hundredth is kept.
+    Rules: _stock_quantity."""
+    result = _stock_quantity(Decimal("0.01"), label="Return line")
+    assert result == Decimal("0.01")
 
 
 def test_prdm_qi_08__just_under_whole_number_refused(db, s):
-    """PRDM-QI-08 — just under a whole number is refused.
-    Rules: _quantity_to_int R2."""
-    # Then 1
-    with pytest.raises(HTTPException) as exc:
-        _quantity_to_int(Decimal("4.99"), label="Delivery line")
-    # Then 2
-    assert exc.value.status_code == 400
-    # Then 3
-    assert exc.value.detail == "Delivery line has a fractional quantity; stock requires whole units"
+    """PRDM-QI-08 — a fractional unit is kept.
+    Rules: _stock_quantity."""
+    result = _stock_quantity(Decimal("4.99"), label="Delivery line")
+    assert result == Decimal("4.99")
 
 
 # --------------------------------------------------------------------------- #

@@ -1734,7 +1734,6 @@ def test_eo_c_07__bug_749_numeric_max_not_text_max(db, M, w1, u1, f1, order_fact
     assert reread_order(db, eo.id).expense_number == f"EXP-{year}-1001"
 
 
-@pytest.mark.xfail(strict=True, reason=BUG_749 + " — fails today on: IntegrityError from the workspace-wide unique index")
 def test_eo_c_08__bug_749_numbers_unique_per_workspace_only(db, M, w1, w2, u1, u4, order_factory):
     """EO-C-08 — a second workspace's first order of the year must not collide
     with another workspace's existing number.

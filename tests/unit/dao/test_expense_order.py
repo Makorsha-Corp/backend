@@ -4363,7 +4363,6 @@ def test_exo_nx_26__same_number_same_workspace_refused(db, g, numbered):
 
 
 # [claude] EXO-NX-27
-@pytest.mark.xfail(strict=True, reason=BUG_749)
 def test_exo_nx_27__same_number_other_workspace_accepted(db, g, numbered):
     """EXO-NX-27 — the same number in another workspace is accepted.
     Rules: `get_next_number` R4a [BUG-749] (per-workspace uniqueness)"""

@@ -680,7 +680,7 @@ def test_inv_st_17__each_per_type_row_is_a_3_item_row(db, w1, f1, i1, mk_stock):
     # Then 5
     assert type(result[3][0][1]) is int
     # Then 6
-    assert type(result[3][0][2]) is int
+    assert type(result[3][0][2]) is Decimal
     # Then 7
     t, n, q = result[3][0]
     assert (t, n, q) == (STORAGE, 1, 5)

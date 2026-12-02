@@ -2301,7 +2301,7 @@ def test_led_bal_08__a_single_entry_gives_its_quantity_and_quantity_times_averag
     # Then 3
     assert isinstance(result, tuple)
     # Then 4
-    assert type(result[0]) is int
+    assert type(result[0]) is Decimal
     # Then 5
     assert isinstance(result[1], Decimal)
 

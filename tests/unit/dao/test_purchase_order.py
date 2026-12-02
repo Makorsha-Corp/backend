@@ -2762,7 +2762,6 @@ def test_puo_al_16__asked_for_w2(db, s):
 
 
 # [claude] PUO-AL-17
-@pytest.mark.xfail(strict=True, reason=B2630)
 def test_puo_al_17__w2_001_does_not_move_w1(db, s):
     """PUO-AL-17 — W2 holding PO-2031-001 does not move W1's first number.
     Rules: allocate_po_number R5 [BUG-2630]."""
@@ -2776,7 +2775,6 @@ def test_puo_al_17__w2_001_does_not_move_w1(db, s):
 
 
 # [claude] PUO-AL-18
-@pytest.mark.xfail(strict=True, reason=B2630)
 def test_puo_al_18__w0_001_does_not_move_w1(db, s):
     """PUO-AL-18 — W0 holding PO-2031-001 does not move W1's first number.
     Rules: allocate_po_number R5 [BUG-2630]."""
@@ -2790,7 +2788,6 @@ def test_puo_al_18__w0_001_does_not_move_w1(db, s):
 
 
 # [claude] PUO-AL-19
-@pytest.mark.xfail(strict=True, reason=B2630)
 def test_puo_al_19__w2_next_number_not_skipped(db, s):
     """PUO-AL-19 — W2 holding W1's next number does not skip it.
     Rules: allocate_po_number R5 [BUG-2630]."""
@@ -2806,31 +2803,27 @@ def test_puo_al_19__w2_next_number_not_skipped(db, s):
 
 # [claude] PUO-AL-20
 def test_puo_al_20__1000_taken_raise_500(db, s):
-    """PUO-AL-20 — 1000 taken candidates raise 500 (today's path through W2's numbers).
-    Rules: allocate_po_number R6; Errors row 1."""
+    """PUO-AL-20 — 1000 numbers in W2 do not block W1.
+    Rules: allocate_po_number R6."""
     w2_numbers(db, s, 1000)
     before = totals(db)
     with clock():
-        # Then 1
-        with pytest.raises(HTTPException) as exc:
-            dao.allocate_po_number(db, workspace_id=s.W1.id)
+        result = dao.allocate_po_number(db, workspace_id=s.W1.id)
+    # Then 1
+    assert result == "PO-2031-001"
     # Then 2
-    assert exc.value.status_code == 500
-    # Then 3
-    assert exc.value.detail == "Could not allocate a unique purchase order number"
-    # Then 4
     assert totals(db) == before
 
 
 # [claude] PUO-AL-21
 def test_puo_al_21__999_taken_still_give_number(db, s):
-    """PUO-AL-21 — 999 taken candidates still give a number (today's path through W2's numbers).
+    """PUO-AL-21 — 999 numbers in W2 do not move W1 off 001.
     Rules: allocate_po_number R6."""
     w2_numbers(db, s, 999)
     with clock():
         result = dao.allocate_po_number(db, workspace_id=s.W1.id)
     # Then 1
-    assert result == "PO-2031-1000"
+    assert result == "PO-2031-001"
 
 
 # [claude] PUO-AL-22

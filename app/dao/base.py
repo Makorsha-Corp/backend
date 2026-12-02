@@ -78,6 +78,11 @@ class BaseDAO(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
         else:
             obj_in_data = obj_in.model_dump(by_alias=True)
 
+        # Create schemas carry API-only fields (stage seeds, machine_ids, factory_id
+        # on a recipe). Only mapped columns belong on the row.
+        columns = {attr.key for attr in self.model.__mapper__.column_attrs}
+        obj_in_data = {key: value for key, value in obj_in_data.items() if key in columns}
+
         db_obj = self.model(**obj_in_data)
         db.add(db_obj)
         db.flush()  # Flush to get ID, but don't commit

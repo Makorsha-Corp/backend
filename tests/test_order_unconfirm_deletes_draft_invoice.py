@@ -26,6 +26,7 @@ def test_po_sync_deletes_draft_when_base_sections_unconfirmed(mock_invoice_dao) 
     po.workspace_id = 1
     po.invoice_id = 42
     po.po_number = 'PO-2026-001'
+    po.is_tour_sample = False
     db = MagicMock()
 
     result = service._sync_draft_invoice_for_po(db, po, workspace_id=1, user_id=7)

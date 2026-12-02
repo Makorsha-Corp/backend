@@ -3047,18 +3047,15 @@ def test_prd_inh_08__the_top_of_32_bits_is_stored(db, w1, f1, i1):
 
 # [claude] PRD-INH-09
 def test_prd_inh_09__one_above_32_bits_raises(db, w1, f1, i1):
-    """PRD-INH-09 — one above 32 bits raises.
+    """PRD-INH-09 — one above 32 bits is stored. qty is Numeric(15, 2).
     Rules: `inherited` R4"""
+    result = dao.create(db, obj_in={"workspace_id": w1.id, "item_id": i1.id, "factory_id": f1.id, "qty": 2147483648})
+
     # Then 1
-    with pytest.raises(DataError) as exc:
-        with db.begin_nested():
-            dao.create(db, obj_in={"workspace_id": w1.id, "item_id": i1.id, "factory_id": f1.id, "qty": 2147483648})
+    assert result.id is not None
     # Then 2
-    assert isinstance(exc.value.orig, NumericValueOutOfRange)
-    # Then 3
-    assert exc.value.orig.pgcode == "22003"
-    # Then 4
-    assert count_rows(db, Product) == 0
+    row = reread(db, result)
+    assert row.qty == Decimal("2147483648.00")
 
 
 # [claude] PRD-INH-10
