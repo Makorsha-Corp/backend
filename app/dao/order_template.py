@@ -10,7 +10,10 @@ from app.schemas.order_template import OrderTemplateCreate, OrderTemplateUpdate,
 
 class OrderTemplateDAO(BaseDAO[OrderTemplate, OrderTemplateCreate, OrderTemplateUpdate]):
     def get_by_workspace(self, db: Session, *, workspace_id: int, is_active: Optional[bool] = None, expense_category: Optional[str] = None, skip: int = 0, limit: int = 100) -> List[OrderTemplate]:
-        query = db.query(OrderTemplate).filter(OrderTemplate.workspace_id == workspace_id)
+        query = db.query(OrderTemplate).filter(
+            OrderTemplate.workspace_id == workspace_id,
+            OrderTemplate.is_tour_sample.is_(False),
+        )
         if is_active is not None:
             query = query.filter(OrderTemplate.is_active == is_active)
         if expense_category:

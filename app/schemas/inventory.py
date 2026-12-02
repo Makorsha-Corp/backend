@@ -6,6 +6,17 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.models.enums import InventoryTypeEnum
 
 
+class InventoryItemTagSummary(BaseModel):
+    """Catalog tag summary embedded on inventory list rows."""
+
+    id: int
+    name: str
+    tag_code: str
+    color: str | None = None
+    icon: str | None = None
+    is_system_tag: bool = False
+
+
 class InventoryCreate(BaseModel):
     """Create inventory record"""
     item_id: int
@@ -30,6 +41,8 @@ class InventoryResponse(BaseModel):
     item_id: int
     item_name: str | None = None
     item_unit: str | None = None
+    item_sku: str | None = None
+    item_tags: List[InventoryItemTagSummary] = Field(default_factory=list)
     inventory_type: InventoryTypeEnum
     factory_id: int
     qty: Decimal

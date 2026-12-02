@@ -9,7 +9,17 @@ from fastapi import HTTPException, status
 from app.managers.base_manager import BaseManager
 from app.models.inventory import Inventory
 from app.models.enums import InventoryTypeEnum
-from app.schemas.inventory import InventoryCreate, InventoryUpdate, InventoryListResponse, InventoryStatsResponse, InventoryStatsByTypeRow
+from app.schemas.inventory import (
+    InventoryCreate,
+    InventoryUpdate,
+    InventoryResponse,
+    InventoryItemTagSummary,
+    InventoryListResponse,
+    InventoryStatsResponse,
+    InventoryStatsByTypeRow,
+)
+from app.managers.item_manager import item_manager
+from app.models.item import Item
 from app.schemas.inventory_incoming import IncomingOrderLine, ItemIncomingSummary
 from app.dao.inventory import inventory_dao
 from app.dao.inventory_ledger import inventory_ledger_dao
@@ -145,6 +155,55 @@ class InventoryManager(BaseManager[Inventory]):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Inventory record with ID {inv_id} not found")
         return record
 
+    def inventory_to_response(
+        self, session: Session, *, workspace_id: int, record: Inventory
+    ) -> InventoryResponse:
+        """Build API response with item tags and SKU."""
+        return self.inventory_records_to_responses(session, workspace_id=workspace_id, records=[record])[0]
+
+    def inventory_records_to_responses(
+        self, session: Session, *, workspace_id: int, records: List[Inventory]
+    ) -> List[InventoryResponse]:
+        """Enrich inventory ORM rows with catalog tags and SKU (batch)."""
+        if not records:
+            return []
+
+        item_ids = list({record.item_id for record in records})
+        tags_by_item = item_manager.get_tags_for_items(
+            session, item_ids=item_ids, workspace_id=workspace_id
+        )
+        sku_rows = (
+            session.query(Item.id, Item.sku)
+            .filter(Item.id.in_(item_ids), Item.workspace_id == workspace_id)
+            .all()
+        )
+        sku_by_item_id = {row_id: sku for row_id, sku in sku_rows}
+
+        responses: List[InventoryResponse] = []
+        for record in records:
+            tag_models = tags_by_item.get(record.item_id, [])
+            item_tags = [
+                InventoryItemTagSummary(
+                    id=tag.id,
+                    name=tag.name,
+                    tag_code=tag.tag_code,
+                    color=tag.color,
+                    icon=tag.icon,
+                    is_system_tag=tag.is_system_tag,
+                )
+                for tag in tag_models
+            ]
+            base = InventoryResponse.model_validate(record)
+            responses.append(
+                base.model_copy(
+                    update={
+                        "item_sku": sku_by_item_id.get(record.item_id),
+                        "item_tags": item_tags,
+                    }
+                )
+            )
+        return responses
+
     def list_inventory(
         self, session: Session, workspace_id: int,
         inventory_type: Optional[InventoryTypeEnum] = None,
@@ -191,8 +250,11 @@ class InventoryManager(BaseManager[Inventory]):
             search=search,
             include_zero_qty=include_zero_qty,
         )
+        enriched_items = self.inventory_records_to_responses(
+            session, workspace_id=workspace_id, records=items
+        )
         return InventoryListResponse(
-            items=items,
+            items=enriched_items,
             total=total,
             skip=skip,
             limit=limit,

@@ -469,6 +469,7 @@ class OrdersOverviewService:
                 .outerjoin(Account, ExpenseOrder.account_id == Account.id)
                 .filter(
                     ExpenseOrder.workspace_id == workspace_id,
+                    ExpenseOrder.is_tour_sample.is_(False),
                     ExpenseOrder.account_id.isnot(None),
                     self._in_date_range(ExpenseOrder.expense_date, from_date, to_date),
                 )
@@ -528,6 +529,7 @@ class OrdersOverviewService:
                 )
                 .filter(
                     ExpenseOrder.workspace_id == workspace_id,
+                    ExpenseOrder.is_tour_sample.is_(False),
                     self._in_date_range(ExpenseOrder.expense_date, from_date, to_date),
                 )
                 .group_by(ExpenseOrder.expense_category)

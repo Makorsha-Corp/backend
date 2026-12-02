@@ -480,6 +480,7 @@ class CalendarService(BaseService):
             .join(AccountInvoice, InvoicePayment.invoice_id == AccountInvoice.id)
             .filter(
                 InvoicePayment.workspace_id == workspace_id,
+                AccountInvoice.is_tour_sample.is_(False),
                 InvoicePayment.is_voided.is_(False),
                 InvoicePayment.payment_date >= start,
                 InvoicePayment.payment_date <= end,

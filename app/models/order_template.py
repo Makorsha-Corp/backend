@@ -41,6 +41,8 @@ class OrderTemplate(Base):
     next_generation_date = Column(Date, nullable=True)
     last_generated_date = Column(Date, nullable=True)
 
+    is_tour_sample = Column(Boolean, nullable=False, default=False, server_default="false")
+
     # === SETTINGS ===
     is_active = Column(Boolean, nullable=False, default=True)
     generate_days_before = Column(Integer, nullable=False, default=0)

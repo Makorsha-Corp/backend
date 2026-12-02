@@ -272,6 +272,8 @@ class PurchaseOrderService(BaseService):
                 raise
             po.invoice_id = invoice.id
             po.invoice_ever_linked = True
+            if po.is_tour_sample:
+                invoice.is_tour_sample = True
             db.flush()
             # Sync items for freshly created invoice
             db.refresh(po)

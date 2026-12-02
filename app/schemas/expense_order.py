@@ -5,6 +5,7 @@ from typing import List
 from pydantic import BaseModel, ConfigDict
 
 from app.schemas.order_hub import ExpenseOrderFinancialSnapshot, OrderHubRecentSummary
+from app.schemas.order_template import OrderTemplateItemResponse
 
 
 class ExpenseOrderItemCreate(BaseModel):
@@ -100,8 +101,15 @@ class ExpenseOrderResponse(BaseModel):
     voided_at: datetime | None = None
     voided_by: int | None = None
     production_batch_id: int | None = None
+    is_tour_sample: bool = False
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class ExpenseTourSampleResponse(ExpenseOrderResponse):
+    tour_template_id: int
+    tour_template_name: str
+    tour_template_items: List[OrderTemplateItemResponse]
 
 
 class ExpenseOrderHubStatsResponse(BaseModel):

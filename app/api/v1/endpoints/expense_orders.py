@@ -10,7 +10,7 @@ from app.dao.workspace_member import workspace_member_dao
 from app.models.workspace import Workspace
 from app.models.profile import Profile
 from app.schemas.expense_order import (
-    ExpenseOrderCreate, ExpenseOrderUpdate, ExpenseOrderResponse,
+    ExpenseOrderCreate, ExpenseOrderUpdate, ExpenseOrderResponse, ExpenseTourSampleResponse,
     ExpenseOrderListResponse, ExpenseOrderHubStatsResponse,
     ExpenseOrderFromTemplateCreate, ExpenseOrderVoidRequest,
     ExpenseOrderItemCreate, ExpenseOrderItemUpdate, ExpenseOrderItemResponse,
@@ -38,6 +38,36 @@ def _approver_response(record, profile=None, position=None) -> ExpenseOrderAppro
 
 
 router = APIRouter()
+
+
+@router.get(
+    "/tour-sample/",
+    response_model=ExpenseTourSampleResponse,
+    summary="Hidden expense order used by the help tour",
+)
+def get_expense_tour_sample(
+    workspace: Workspace = Depends(get_current_workspace),
+    current_user: Profile = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    return expense_order_service.get_tour_sample(
+        db, workspace_id=workspace.id, user_id=current_user.id
+    )
+
+
+@router.post(
+    "/tour-sample/reset/",
+    response_model=ExpenseOrderResponse,
+    summary="Restore the expense tour sample from its template",
+)
+def reset_expense_tour_sample(
+    workspace: Workspace = Depends(get_current_workspace),
+    current_user: Profile = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+):
+    return expense_order_service.reset_tour_sample(
+        db, workspace_id=workspace.id, user_id=current_user.id
+    )
 
 
 def _read_expense_order_hub_filters(

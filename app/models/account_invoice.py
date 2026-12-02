@@ -20,6 +20,7 @@ class AccountInvoice(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
+    is_tour_sample = Column(Boolean, nullable=False, default=False, server_default="false")
     account_id = Column(Integer, ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False, index=True)
     order_type = Column(String(30), nullable=True, index=True)   # 'purchase_order' | 'expense_order' | 'sales_order'
     order_id = Column(Integer, nullable=True, index=True)         # no FK — polymorphic

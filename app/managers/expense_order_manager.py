@@ -647,10 +647,7 @@ class ExpenseOrderManager(BaseManager[ExpenseOrder]):
             workspace_id=workspace_id, user_id=user_id,
         )
 
-        if not template.requires_approval:
-            eo.required_approvals = 0
-            session.flush()
-        elif template.auto_approve:
+        if not template.requires_approval or template.auto_approve:
             eo.required_approvals = 0
             session.flush()
             self.log_event(
