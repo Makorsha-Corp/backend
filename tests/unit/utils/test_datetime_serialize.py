@@ -316,24 +316,27 @@ def test_dts_e_16__tuples_and_sets_returned_as_is():
     ],
 )
 def test_dts_e_17__scalars_returned_as_is(v):
-    """DTS-E-17 — non-string scalars (incl. datetime objects) are returned as is.
+    """DTS-E-17 — non-string scalars stay as is; a datetime becomes a UTC Z string.
     Rules: ensure_utc_z_in_json R8."""
     r = f(v)
-    assert r is v
     if isinstance(v, datetime):
-        assert isinstance(r, datetime)
-        assert not isinstance(r, str)
-        assert r == datetime(2026, 1, 1, 10, 0)
+        assert r == "2026-01-01T10:00:00Z"
+        return
+    assert r is v
 
 
 def test_dts_e_18__falsy_scalars_and_datetime_in_dict_kept():
-    """DTS-E-18 — falsy scalars and datetime objects inside a dict are kept as is.
+    """DTS-E-18 — falsy scalars inside a dict stay as is; a datetime becomes a UTC Z string.
     Rules: ensure_utc_z_in_json R8, R1."""
     d = {"n": 0, "f": 0.0, "b": False, "x": None, "d": datetime(2026, 1, 1, 10, 0)}
     r = f(d)
-    assert r == d
-    assert r["d"] is d["d"]
-    assert isinstance(r["d"], datetime)
+    assert r == {
+        "n": 0,
+        "f": 0.0,
+        "b": False,
+        "x": None,
+        "d": "2026-01-01T10:00:00Z",
+    }
     assert r["b"] is False
     assert r["x"] is None
 

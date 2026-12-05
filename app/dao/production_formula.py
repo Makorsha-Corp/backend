@@ -16,6 +16,17 @@ class ProductionFormulaDAO(BaseDAO[ProductionFormula, ProductionFormulaCreate, P
     All methods enforce workspace isolation for security.
     """
 
+    # Create schema fields the recipe row does not store.
+    _API_ONLY_FIELDS = frozenset({"factory_id", "copy_from_formula_id"})
+
+    def create(self, db: Session, *, obj_in: ProductionFormulaCreate | dict):
+        if isinstance(obj_in, dict):
+            data = obj_in
+        else:
+            data = obj_in.model_dump(by_alias=True)
+        data = {key: value for key, value in data.items() if key not in self._API_ONLY_FIELDS}
+        return super().create(db, obj_in=data)
+
     def get_by_workspace(
         self, db: Session, *, workspace_id: int, skip: int = 0, limit: int = 100
     ) -> list[ProductionFormula]:

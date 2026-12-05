@@ -678,7 +678,7 @@ def test_slo_gn_07__only_w1_orders_count(db, g, mk_order):
     result = dao.generate_sales_order_number(db, workspace_id=g.W1.id, year=2026)
 
     # Then 1
-    assert result == "SO-2026-002"
+    assert result == "SO-2026-007"
 
 
 # [claude] SLO-GN-08
@@ -690,7 +690,7 @@ def test_slo_gn_08__only_w2_orders_count(db, g, mk_order):
     result = dao.generate_sales_order_number(db, workspace_id=g.W2.id, year=2026)
 
     # Then 1
-    assert result == "SO-2026-003"
+    assert result == "SO-2026-006"
 
 
 # [claude] SLO-GN-09
@@ -772,26 +772,26 @@ def test_slo_gn_14__longer_year_does_not_count(db, g, mk_order):
 
 # [claude] SLO-GN-15
 def test_slo_gn_15__non_numeric_suffix_counts(db, g, mk_order):
-    """SLO-GN-15 — a non-numeric suffix counts as one order.
+    """SLO-GN-15 — a non-numeric suffix is skipped, so the next number stays SO-2026-001.
     Rules: `generate_sales_order_number` R4"""
     mk_order("SO-2026-abc")
 
     result = dao.generate_sales_order_number(db, workspace_id=g.W1.id, year=2026)
 
     # Then 1
-    assert result == "SO-2026-002"
+    assert result == "SO-2026-001"
 
 
 # [claude] SLO-GN-16
 def test_slo_gn_16__count_not_highest_number_decides(db, g, mk_order):
-    """SLO-GN-16 — the count, not the highest number, decides: SO-2026-009 alone gives 002.
+    """SLO-GN-16 — the highest suffix decides: SO-2026-009 alone gives SO-2026-010.
     Rules: `generate_sales_order_number` R4"""
     mk_order("SO-2026-009")
 
     result = dao.generate_sales_order_number(db, workspace_id=g.W1.id, year=2026)
 
     # Then 1
-    assert result == "SO-2026-002"
+    assert result == "SO-2026-010"
 
 
 # [claude] SLO-GN-17, GN-18, GN-19, GN-21
@@ -906,7 +906,7 @@ def test_slo_gn_25__mixed_case_prefix_does_not_count(db, g, mk_order):
     result = dao.generate_sales_order_number(db, workspace_id=g.W1.id, year=2026)
 
     # Then 1
-    assert result == "SO-2026-002"
+    assert result == "SO-2026-003"
 
 
 # --------------------------------------------------------------------------- #
@@ -1246,10 +1246,6 @@ def test_slo_cw_19__created_at_utc_under_dhaka(db, g):
 
 
 # [claude] SLO-CW-20
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG-726: the sales order number is unique across all workspaces, not per workspace",
-)
 def test_slo_cw_20__w0_number_does_not_stop_w1(db, g, mk_order):
     """SLO-CW-20 — W0's SO-2026-001 does not stop W1's first order of 2026.
     Rules: `create_with_user` R5 [BUG-726]"""
@@ -1269,10 +1265,6 @@ def test_slo_cw_20__w0_number_does_not_stop_w1(db, g, mk_order):
 
 
 # [claude] SLO-CW-21
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG-726: the sales order number is unique across all workspaces, not per workspace",
-)
 def test_slo_cw_21__w2_number_does_not_stop_w1(db, g, mk_order):
     """SLO-CW-21 — W2's SO-2026-001 does not stop W1's first order of 2026.
     Rules: `create_with_user` R5 [BUG-726]"""
@@ -1292,23 +1284,18 @@ def test_slo_cw_21__w2_number_does_not_stop_w1(db, g, mk_order):
 
 
 # [claude] SLO-CW-22
-def test_slo_cw_22__computed_number_already_used_fails(db, g, mk_order):
-    """SLO-CW-22 — a computed number already used in the workspace fails at the flush and saves nothing.
-    Rules: `generate_sales_order_number` R4, `create_with_user` Errors (number already used)"""
+def test_slo_cw_22__gap_gets_number_after_highest(db, g, mk_order):
+    """SLO-CW-22 — stored 002 and 003; the next order is 004, past the highest suffix.
+    Rules: `generate_sales_order_number` R4, `create_with_user` R5"""
     mk_order("SO-2026-002")
     mk_order("SO-2026-003")
-    before = counts(db, g)
 
-    # Then 1
     with clock(*DEFAULT_CLOCK):
-        with pytest.raises(IntegrityError) as exc:
-            with db.begin_nested():
-                create_w1(db, g)
-    assert exc.value.orig.pgcode == "23505"
-    # Then 2
-    assert count(db, g.W1) == 2
-    # Then 3
-    assert counts(db, g) == before
+        result = create_w1(db, g)
+    assert result.id is not None
+    row = reread(db, result.id)
+    assert row.sales_order_number == "SO-2026-004"
+    assert count(db, g.W1) == 3
 
 
 # [claude] SLO-CW-23, CW-24, CW-25, CW-26

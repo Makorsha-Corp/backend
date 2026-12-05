@@ -18,7 +18,15 @@ from tests.unit.factories import make_profile
 # --------------------------------------------------------------------------- #
 
 # Convention "EXPECTED_KEYS"
-EXPECTED_KEYS = {"id", "name", "email", "timezone", "is_platform_admin"}
+EXPECTED_KEYS = {
+    "id",
+    "name",
+    "email",
+    "timezone",
+    "use_24_hour_time",
+    "is_platform_admin",
+    "help_guides_seen",
+}
 
 # Convention "P1" field values
 P1_NAME = "Rahim Uddin"
@@ -51,7 +59,9 @@ def _p1_expected(p: Profile) -> dict:
         "name": P1_NAME,
         "email": P1_EMAIL,
         "timezone": P1_TZ,
+        "use_24_hour_time": True,
         "is_platform_admin": False,
+        "help_guides_seen": None,
     }
 
 
@@ -70,19 +80,21 @@ def _nadia() -> Profile:
 
 
 def test_pauth_d_01__persisted_profile_maps_to_public_dict(db, p1):
-    """PAUTH-D-01 — a persisted profile maps to exactly the 5 public keys.
+    """PAUTH-D-01 — a persisted profile maps to exactly the public keys.
     Rules: profile_to_auth_dict R1, R2, R3."""
     result = profile_to_auth_dict(p1)
 
     assert isinstance(result, dict)
     assert set(result.keys()) == EXPECTED_KEYS
-    assert len(result) == 5
+    assert len(result) == 7
     assert result == {
         "id": p1.id,
         "name": "Rahim Uddin",
         "email": "rahim@example.com",
         "timezone": "Asia/Dhaka",
+        "use_24_hour_time": True,
         "is_platform_admin": False,
+        "help_guides_seen": None,
     }
     assert result["is_platform_admin"] is False
     assert "hashed_password" not in result
@@ -159,7 +171,9 @@ def test_pauth_d_06__absent_flag_maps_to_false(db):
         "name": "Ghost",
         "email": "ghost@example.com",
         "timezone": "UTC",
+        "use_24_hour_time": True,
         "is_platform_admin": False,
+        "help_guides_seen": None,
     }
 
 
@@ -207,7 +221,9 @@ def test_pauth_d_09__persisted_profile_not_modified(db, p1):
         "name": "Rahim Uddin",
         "email": "rahim@example.com",
         "timezone": "Asia/Dhaka",
+        "use_24_hour_time": True,
         "is_platform_admin": False,
+        "help_guides_seen": None,
     }
 
 

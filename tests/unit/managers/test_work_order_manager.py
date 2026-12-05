@@ -3842,7 +3842,7 @@ def test_wom_d_04__prod_started_refused(db, s):
     # Then 2
     assert exc.value.status_code == 400
     # Then 3
-    assert exc.value.detail == "Only a draft work order can be deleted — void it instead"
+    assert exc.value.detail == "Only a draft or recurring work order can be deleted — void it instead"
     # Then 4
     assert snap(db, o) == before
 
@@ -3860,7 +3860,7 @@ def test_wom_d_05__prod_completed_refused(db, s):
     # Then 2
     assert exc.value.status_code == 400
     # Then 3
-    assert exc.value.detail == "Only a draft work order can be deleted — void it instead"
+    assert exc.value.detail == "Only a draft or recurring work order can be deleted — void it instead"
     # Then 4
     assert snap(db, o) == before
 

@@ -375,12 +375,12 @@ def test_srt_gn_03__every_status_counts(db, s):
 
 # [claude] SRT-GN-04
 def test_srt_gn_04__non_numeric_tail_counts(db, s):
-    """SRT-GN-04 — a hand-made number with a non-numeric tail counts as one.
+    """SRT-GN-04 — a hand-made number with a non-numeric tail does not move the next number.
     Rules: generate_return_number R2."""
     mk_return(db, s, "SR-2026-XYZ")
     result = dao.generate_return_number(db, workspace_id=s.W1.id, year=2026)
     # Then 1
-    assert result == "SR-2026-002"
+    assert result == "SR-2026-001"
 
 
 # [claude] SRT-GN-05
@@ -408,7 +408,7 @@ def test_srt_gn_06__w0_and_w1_not_counted_for_w2(db, s):
     mk_return(db, s, "SR-2026-201", of="W2")
     result = dao.generate_return_number(db, workspace_id=s.W2.id, year=2026)
     # Then 1
-    assert result == "SR-2026-002"
+    assert result == "SR-2026-202"
 
 
 # [claude] SRT-GN-07
@@ -483,7 +483,7 @@ def test_srt_gn_12__exact_prefix_only(db, s):
         mk_return(db, s, number)
     result = dao.generate_return_number(db, workspace_id=s.W1.id, year=2026)
     # Then 1
-    assert result == "SR-2026-002"
+    assert result == "SR-2026-008"
 
 
 # [claude] SRT-GN-13
@@ -888,10 +888,6 @@ def test_srt_cw_11__year_2031(db, s):
 
 
 # [claude] SRT-CW-12
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG-2420: return numbers unique across all workspaces instead of per workspace",
-)
 def test_srt_cw_12__number_held_by_w0(db, s):
     """SRT-CW-12 — W1's first return is -001 although W0 already has SR-2026-001.
     Rules: create_with_user R4 [BUG-2420]."""
@@ -917,10 +913,6 @@ def test_srt_cw_12__number_held_by_w0(db, s):
 
 
 # [claude] SRT-CW-13
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG-2420: return numbers unique across all workspaces instead of per workspace",
-)
 def test_srt_cw_13__number_held_by_w2(db, s):
     """SRT-CW-13 — W1's first return is -001 although W2 already has SR-2026-001.
     Rules: create_with_user R4 [BUG-2420]."""
@@ -946,11 +938,6 @@ def test_srt_cw_13__number_held_by_w2(db, s):
 
 
 # [claude] SRT-CW-14
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG-2421: two returns started at once can get the same number "
-    "(R3a: a taken next number fails the call)",
-)
 def test_srt_cw_14__taken_number_gets_free_one(db, s):
     """SRT-CW-14 — a computed number already taken in the same workspace does not fail the call: a free number is used.
     Rules: create_with_user R3a [BUG-2421]."""

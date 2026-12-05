@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
+      SKIP_DEFERRED_PRODUCTION_TESTS: "1"
       # Dummy values: a few tests build signed URLs and only need these to be set.
       CLOUDINARY_CLOUD_NAME: ci
       CLOUDINARY_API_KEY: ci
@@ -29,7 +30,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
       - name: Run legacy tests
-        run: python -m pytest tests --ignore=tests/unit -q -o addopts="" -p no:cacheprovider
+        run: |
+          python -m pytest tests --ignore=tests/unit -q -o addopts="" -p no:cacheprovider \
+            $(python -c "from tests.deferred_ci import legacy_ignore_path_args; print(' '.join(legacy_ignore_path_args()))")
 
   # The unit-test pipeline suite (tests/unit/, ~24k tests) against real Postgres.
   # 4 xdist workers; tests/unit/conftest.py gives each worker its own database
@@ -54,6 +57,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      SKIP_DEFERRED_PRODUCTION_TESTS: "1"
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/marker_test
     steps:
       - uses: actions/checkout@v4

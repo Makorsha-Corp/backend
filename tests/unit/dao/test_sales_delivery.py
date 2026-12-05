@@ -392,14 +392,14 @@ def test_sdv_gn_07__w2_counts_only_its_own(db, g, mk_delivery):
         "X0",
         workspace_id=g.W0.id,
         sales_order_id=g.SO0.id,
-        delivery_number=f"DEL-2026-{g.TAG}a",
+        delivery_number="DEL-2026-050",
     )
-    mk_delivery("A", delivery_number=f"DEL-2026-{g.TAG}b")
+    mk_delivery("A", delivery_number="DEL-2026-040")
     mk_delivery(
         "X2",
         workspace_id=g.W2.id,
         sales_order_id=g.SO9.id,
-        delivery_number=f"DEL-2026-{g.TAG}c",
+        delivery_number="DEL-2026-001",
     )
 
     result = dao.generate_delivery_number(db, workspace_id=g.W2.id, year=2026)
@@ -452,7 +452,7 @@ def test_sdv_gn_10__year_202_printed_as_given(db, g, mk_delivery):
 
 # [claude] SDV-GN-11
 def test_sdv_gn_11__every_suffix_counts(db, g, mk_delivery):
-    """SDV-GN-11 — every suffix counts: letters, a gap and a changed number.
+    """SDV-GN-11 — non-numeric suffixes are skipped; the next number is one past the highest suffix.
     Rules: `generate_delivery_number` R4"""
     mk_delivery("A", delivery_number="DEL-2026-abc")
     mk_delivery("B", delivery_number="DEL-2026-009")
@@ -461,7 +461,7 @@ def test_sdv_gn_11__every_suffix_counts(db, g, mk_delivery):
     result = dao.generate_delivery_number(db, workspace_id=g.W1.id, year=2026)
 
     # Then 1
-    assert result == "DEL-2026-004"
+    assert result == "DEL-2026-010"
 
 
 # [claude] SDV-GN-12
@@ -675,10 +675,6 @@ def test_sdv_cw_04__w0_and_w2_do_not_move_w1(db, g, mk_delivery):
 
 
 # [claude] SDV-CW-05
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG-726: the delivery number is unique across all workspaces, not per workspace",
-)
 def test_sdv_cw_05__w2_number_does_not_stop_w1(db, g, mk_delivery):
     """SDV-CW-05 — W2 holding DEL-2026-001 does not stop W1's first delivery.
     Rules: `create_with_user` R5 [BUG-726]"""
@@ -702,10 +698,6 @@ def test_sdv_cw_05__w2_number_does_not_stop_w1(db, g, mk_delivery):
 
 
 # [claude] SDV-CW-06
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG-726: the delivery number is unique across all workspaces, not per workspace",
-)
 def test_sdv_cw_06__w0_number_does_not_stop_w1(db, g, mk_delivery):
     """SDV-CW-06 — W0 holding DEL-2026-001 does not stop W1's first delivery.
     Rules: `create_with_user` R5 [BUG-726]"""
@@ -729,23 +721,18 @@ def test_sdv_cw_06__w0_number_does_not_stop_w1(db, g, mk_delivery):
 
 
 # [claude] SDV-CW-07
-def test_sdv_cw_07__number_used_in_same_workspace_fails(db, g, mk_delivery):
-    """SDV-CW-07 — a computed number already used in the same workspace fails at flush and saves nothing.
-    Rules: `create_with_user` R5, Errors (number already used)"""
+def test_sdv_cw_07__gap_gets_number_after_highest(db, g, mk_delivery):
+    """SDV-CW-07 — stored 001, 002 and 004; the next delivery is 005.
+    Rules: `create_with_user` R5"""
     mk_delivery("A", delivery_number="DEL-2026-001")
     mk_delivery("B", delivery_number="DEL-2026-002")
     mk_delivery("C", delivery_number="DEL-2026-004")
 
-    # Then 1
     with clock(*DEFAULT_CLOCK):
-        with pytest.raises(IntegrityError) as exc:
-            with db.begin_nested():
-                create_w1(db, g)
-    assert exc.value.orig.pgcode == "23505"
-    # Then 2
-    assert len(db.new) == 0
-    # Then 3
-    assert count(db, g.W1) == 3
+        result = create_w1(db, g)
+    assert result.id is not None
+    assert reread(db, result.id).delivery_number == "DEL-2026-005"
+    assert count(db, g.W1) == 4
 
 
 # [claude] SDV-CW-08

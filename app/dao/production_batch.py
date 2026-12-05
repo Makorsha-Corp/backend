@@ -73,7 +73,7 @@ class ProductionBatchDAO(BaseDAO[ProductionBatch, ProductionBatchCreate, Product
 
         Args:
             db: Database session
-            batch_number: Batch number (e.g., "B-2025-001")
+            batch_number: Batch number (e.g., "BATCH-2025-001")
             workspace_id: Workspace ID to filter by
 
         Returns:
@@ -346,12 +346,12 @@ class ProductionBatchDAO(BaseDAO[ProductionBatch, ProductionBatchCreate, Product
 
     @staticmethod
     def sequence_from_batch_number(batch_number: str, year: int) -> Optional[int]:
-        """Parse sequence from ``B-{year}-{seq}``, legacy ``BATCH-{year}-{seq}``, or ``{year}-{seq}``."""
+        """Parse sequence from ``BATCH-{year}-{seq}``, legacy ``B-{year}-{seq}``, or ``{year}-{seq}``."""
         y = str(year)
         normalized = batch_number.strip()
         for pattern in (
-            rf"^B-{re.escape(y)}-(\d+)$",
             rf"^BATCH-{re.escape(y)}-(\d+)$",
+            rf"^B-{re.escape(y)}-(\d+)$",
             rf"^{re.escape(y)}-(\d+)$",
         ):
             match = re.match(pattern, normalized, re.IGNORECASE if "BATCH" in pattern else 0)
@@ -371,7 +371,7 @@ class ProductionBatchDAO(BaseDAO[ProductionBatch, ProductionBatchCreate, Product
             year: Year for batch number (defaults to current year)
 
         Returns:
-            Next batch number (e.g., "B-2025-001")
+            Next batch number (e.g., "BATCH-2025-001")
         """
         if year is None:
             year = datetime.now().year
@@ -395,7 +395,7 @@ class ProductionBatchDAO(BaseDAO[ProductionBatch, ProductionBatchCreate, Product
             if seq is not None:
                 max_seq = max(max_seq, seq)
 
-        return f"B-{year}-{max_seq + 1:03d}"
+        return f"BATCH-{year}-{max_seq + 1:03d}"
 
 
 production_batch_dao = ProductionBatchDAO(ProductionBatch)

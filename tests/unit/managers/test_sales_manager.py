@@ -1151,7 +1151,6 @@ def test_sm_co_28__other_workspace_not_counted(db, M, w1, w2, a1, f1, u1, i1, Y)
     assert reread(db, SalesOrder, result.id).sales_order_number == f"SO-{Y}-004"
 
 
-@pytest.mark.xfail(strict=True, reason=xfail("BUG-726"))
 def test_sm_co_29__number_collides_across_workspaces(db, M, w1, w2, a1, f1, u1, i1, Y):
     """SM-CO-29 — order numbers should be independent per workspace but collide today on a global unique index.
     Rules: R5."""
@@ -1929,7 +1928,6 @@ def test_sm_cd_24__next_delivery_number(db, M, w1, w2, so, i1, i_s, dm1, u1, Y):
     assert reread(db, SalesDelivery, deliv.id).delivery_number == f"DEL-{Y}-003"
 
 
-@pytest.mark.xfail(strict=True, reason=xfail("BUG-726"))
 def test_sm_cd_25__number_collides_across_workspaces(db, M, w1, w2, so, i1, i_s, dm1, u1, Y):
     """SM-CD-25 — delivery numbers should be independent per workspace but collide today on a global unique index.
     Rules: R4."""

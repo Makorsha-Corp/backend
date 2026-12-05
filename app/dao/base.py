@@ -76,7 +76,7 @@ class BaseDAO(Generic[ModelType, CreateSchemaType, UpdateSchemaType]):
         if isinstance(obj_in, dict):
             obj_in_data = obj_in
         else:
-            obj_in_data = obj_in.model_dump(by_alias=True)
+            obj_in_data = obj_in.model_dump(exclude_unset=True, by_alias=True)
 
         # Create schemas carry API-only fields (stage seeds, machine_ids, factory_id
         # on a recipe). Only mapped columns belong on the row.

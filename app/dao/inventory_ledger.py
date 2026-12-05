@@ -136,7 +136,7 @@ class InventoryLedgerDAO(BaseDAO[InventoryLedger, InventoryLedgerCreate, Invento
     def calculate_balance(
         self, db: Session, *, factory_id: int, item_id: int,
         inventory_type: InventoryTypeEnum, workspace_id: int
-    ) -> tuple[int, Decimal]:
+    ) -> tuple[Decimal, Decimal]:
         """Return (qty, total_value) for one (factory, item, inventory_type) bucket.
 
         Each inventory_type is an independent bucket and must be specified.
@@ -160,7 +160,7 @@ class InventoryLedgerDAO(BaseDAO[InventoryLedger, InventoryLedgerCreate, Invento
             if entry.avg_price_after is None:
                 return (entry.qty_after, Decimal('0.00'))
             return (entry.qty_after, entry.qty_after * entry.avg_price_after)
-        return (0, Decimal('0.00'))
+        return (Decimal("0"), Decimal("0.00"))
 
     def get_latest_entry(
         self, db: Session, *, factory_id: int, item_id: int,

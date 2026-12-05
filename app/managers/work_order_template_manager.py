@@ -182,8 +182,52 @@ class WorkOrderTemplateManager(BaseManager[WorkOrderTemplate]):
         workspace_id: int,
         user_id: int,
     ) -> List:
-        """Legacy no-op — recurring series are work order programs now."""
-        return []
+        """Create draft WOs for every remaining date in an anchored recurring range."""
+        from app.managers.work_order_manager import work_order_manager
+        from app.schemas.work_order_template import WorkOrderFromTemplateCreate
+        from app.utils.work_order_recurrence import advance_next_generation_date
+
+        if (
+            template is None
+            or not template.is_recurring
+            or template.recurrence_end_date is None
+        ):
+            return []
+
+        created: list = []
+        while (
+            template.next_generation_date is not None
+            and template.next_generation_date <= template.recurrence_end_date
+        ):
+            planned = template.next_generation_date
+            existing = work_order_manager.wo_dao.get_by_machine_date_type(
+                session,
+                workspace_id=workspace_id,
+                machine_id=machine_id,
+                planned_date=planned,
+                work_order_type_id=template.work_order_type_id,
+            )
+            if not existing:
+                wo = work_order_manager.create_work_order_from_template(
+                    session,
+                    template_id=template.id,
+                    workspace_id=workspace_id,
+                    user_id=user_id,
+                    overrides=WorkOrderFromTemplateCreate(
+                        machine_id=machine_id,
+                        planned_date=planned,
+                    ),
+                )
+                created.append(wo)
+
+            template.next_generation_date = advance_next_generation_date(
+                from_date=planned,
+                recurrence_type=template.recurrence_type,
+                recurrence_day=template.recurrence_day,
+            )
+
+        session.flush()
+        return created
 
     def _template_window_overlaps_open_order(
         self,
@@ -283,7 +327,11 @@ class WorkOrderTemplateManager(BaseManager[WorkOrderTemplate]):
 
         created: list[WorkOrder] = []
         for tpl in templates:
-            if tpl.is_recurring:
+            if (
+                tpl.is_recurring
+                and tpl.recurrence_end_date is not None
+                and target_date > tpl.recurrence_end_date
+            ):
                 continue
 
             machine_ids = resolve_template_machine_ids(
@@ -295,13 +343,14 @@ class WorkOrderTemplateManager(BaseManager[WorkOrderTemplate]):
             )
 
             for mid in machine_ids:
-                if self._template_window_overlaps_open_order(
+                existing = work_order_manager.wo_dao.get_by_machine_date_type(
                     session,
-                    template=tpl,
                     workspace_id=workspace_id,
                     machine_id=mid,
-                    target_date=target_date,
-                ):
+                    planned_date=target_date,
+                    work_order_type_id=tpl.work_order_type_id,
+                )
+                if existing:
                     continue
                 wo = work_order_manager.create_work_order_from_template(
                     session,
@@ -314,6 +363,14 @@ class WorkOrderTemplateManager(BaseManager[WorkOrderTemplate]):
                     ),
                 )
                 created.append(wo)
+
+            if should_advance_template(tpl, target_date):
+                tpl.next_generation_date = advance_next_generation_date(
+                    from_date=target_date,
+                    recurrence_type=tpl.recurrence_type,
+                    recurrence_day=tpl.recurrence_day,
+                )
+                session.flush()
 
         return created
 

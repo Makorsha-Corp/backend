@@ -12,6 +12,17 @@ from app.models.product import Product
 from app.schemas.product import ProductCreate, ProductUpdate
 
 
+def _qty_text(value: Decimal | int | None) -> str:
+    """Whole quantities read as integers; fractions keep their decimals."""
+    if value is None:
+        return "None"
+    dec = Decimal(str(value))
+    text = format(dec, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text or "0"
+
+
 def _stock_quantity(quantity: Decimal | int, *, label: str) -> Decimal:
     """Stock quantities keep two decimal places."""
     dec = Decimal(str(quantity)).quantize(Decimal("0.01"))
@@ -21,6 +32,17 @@ def _stock_quantity(quantity: Decimal | int, *, label: str) -> Decimal:
             detail=f'{label} quantity must be positive',
         )
     return dec
+
+
+def _quantity_to_int(quantity: Decimal | int, *, label: str) -> int:
+    """Whole-unit validator for sale delivery/return lines."""
+    dec = Decimal(str(quantity))
+    if dec != dec.to_integral_value():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{label} has a fractional quantity; stock requires whole units",
+        )
+    return int(dec)
 
 
 class ProductManager(BaseManager[Product]):
@@ -128,7 +150,7 @@ class ProductManager(BaseManager[Product]):
                 'avg_cost_before': old_avg,
                 'avg_cost_after': new_avg,
                 'source_type': 'adjustment',
-                'notes': f'Quantity adjusted from {old_qty} to {new_qty}',
+                'notes': f'Quantity adjusted from {_qty_text(old_qty)} to {_qty_text(new_qty)}',
                 'performed_by': user_id,
             }
             self.ledger_dao.create(session, obj_in=ledger_dict)
@@ -180,8 +202,8 @@ class ProductManager(BaseManager[Product]):
     ) -> Product:
         """
         Increase finished-goods (products) quantity from a completed batch.
-        Merges into the existing sellable row for this factory/item when one exists,
-        otherwise the not-for-sale row. Caller must enforce idempotent batch posting.
+        Uses the not-for-sale product row per factory/item (warehouse / storage bucket).
+        Caller must enforce idempotent batch posting.
         """
         if quantity <= 0:
             raise ValueError("Production output quantity must be positive")
@@ -190,17 +212,9 @@ class ProductManager(BaseManager[Product]):
             session,
             factory_id=factory_id,
             item_id=item_id,
-            is_available_for_sale=True,
+            is_available_for_sale=False,
             workspace_id=workspace_id,
         )
-        if not record:
-            record = self.product_dao.get_by_factory_item_available(
-                session,
-                factory_id=factory_id,
-                item_id=item_id,
-                is_available_for_sale=False,
-                workspace_id=workspace_id,
-            )
         if not record:
             prod_dict = {
                 "workspace_id": workspace_id,
@@ -277,7 +291,7 @@ class ProductManager(BaseManager[Product]):
         """
         if quantity <= 0:
             raise ValueError("Sale deduction quantity must be positive")
-        quantity = _stock_quantity(quantity, label="Delivery line")
+        qty = _quantity_to_int(quantity, label="Delivery line")
 
         record = self.product_dao.get_by_factory_item_available(
             session,
@@ -286,28 +300,28 @@ class ProductManager(BaseManager[Product]):
             is_available_for_sale=True,
             workspace_id=workspace_id,
         )
-        if not record or record.qty < quantity:
+        if not record or record.qty < qty:
             available = record.qty if record else 0
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=(
                     f"Insufficient sellable stock for item {item_id} at factory {factory_id}: "
-                    f"requested {quantity}, available {available}"
+                    f"requested {qty}, available {available}"
                 ),
             )
 
         old_qty = record.qty
         old_avg = record.avg_cost
-        new_qty = old_qty - quantity
+        new_qty = old_qty - qty
 
         ledger_dict = {
             "workspace_id": workspace_id,
             "factory_id": factory_id,
             "item_id": item_id,
             "transaction_type": "sale",
-            "quantity": quantity,
+            "quantity": qty,
             "unit_cost": old_avg,
-            "total_cost": (old_avg * Decimal(quantity)) if old_avg is not None else None,
+            "total_cost": (old_avg * Decimal(qty)) if old_avg is not None else None,
             "qty_before": old_qty,
             "qty_after": new_qty,
             "avg_cost_before": old_avg,
@@ -349,7 +363,7 @@ class ProductManager(BaseManager[Product]):
         """
         if quantity <= 0:
             raise ValueError("Sale return quantity must be positive")
-        quantity = _stock_quantity(quantity, label="Return line")
+        qty = _quantity_to_int(quantity, label="Return line")
 
         record = self.product_dao.get_by_factory_item_available(
             session,
@@ -372,16 +386,16 @@ class ProductManager(BaseManager[Product]):
 
         old_qty = record.qty
         old_avg = record.avg_cost
-        new_qty = old_qty + quantity
+        new_qty = old_qty + qty
 
         ledger_dict = {
             "workspace_id": workspace_id,
             "factory_id": factory_id,
             "item_id": item_id,
             "transaction_type": "return",
-            "quantity": quantity,
+            "quantity": qty,
             "unit_cost": old_avg,
-            "total_cost": (old_avg * Decimal(quantity)) if old_avg is not None else None,
+            "total_cost": (old_avg * Decimal(qty)) if old_avg is not None else None,
             "qty_before": old_qty,
             "qty_after": new_qty,
             "avg_cost_before": old_avg,

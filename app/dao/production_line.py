@@ -13,6 +13,17 @@ class ProductionLineDAO(BaseDAO[ProductionLine, ProductionLineCreate, Production
     All methods enforce workspace isolation for security.
     """
 
+    # machine_ids is applied by the manager, not stored on the line row.
+    _API_ONLY_FIELDS = frozenset({"machine_ids"})
+
+    def create(self, db: Session, *, obj_in: ProductionLineCreate | dict):
+        if isinstance(obj_in, dict):
+            data = obj_in
+        else:
+            data = obj_in.model_dump(by_alias=True)
+        data = {key: value for key, value in data.items() if key not in self._API_ONLY_FIELDS}
+        return super().create(db, obj_in=data)
+
     def get_by_workspace(
         self, db: Session, *, workspace_id: int, skip: int = 0, limit: int = 100
     ) -> list[ProductionLine]:

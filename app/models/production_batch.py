@@ -33,7 +33,7 @@ class ProductionBatch(Base):
     workspace_id = Column(Integer, ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
 
     # Batch identification
-    batch_number = Column(String(50), nullable=False, index=True)  # e.g., "B-2025-001"
+    batch_number = Column(String(50), nullable=False, index=True)  # e.g., "BATCH-2025-001"
 
     # Links
     production_line_id = Column(Integer, ForeignKey("production_lines.id", ondelete="RESTRICT"), nullable=False, index=True)

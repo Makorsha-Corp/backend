@@ -412,9 +412,6 @@ def _x(bug, title, strict=True):
     return pytest.mark.xfail(strict=strict, reason=f"{bug}: {title}")
 
 
-X2650 = _x(
-    "BUG-2650", "Transfer numbers unique across all workspaces instead of per workspace"
-)
 X2651 = _x("BUG-2651", "Transfer numbering breaks after 999 in a year")
 X2653 = _x("BUG-2653", "Transfer number's year comes from the server's local clock")
 X2654 = _x("BUG-2654", "`%` and `_` in the transfer hub search match every order")
@@ -3349,7 +3346,6 @@ def _count_number(db, number):
 
 
 # [claude] TRO-NN-27
-@X2650
 def test_tro_nn_27__w1_stores_number_held_by_w2(db, s):
     """TRO-NN-27 — W1 can store TR-2031-001 while the later workspace W2 holds it.
     Rules: get_next_number R5 [BUG-2650]."""
@@ -3367,7 +3363,6 @@ def test_tro_nn_27__w1_stores_number_held_by_w2(db, s):
 
 
 # [claude] TRO-NN-28
-@X2650
 def test_tro_nn_28__w1_stores_number_held_by_w0(db, s):
     """TRO-NN-28 — W1 can store TR-2031-001 while the earlier workspace W0 holds it.
     Rules: get_next_number R5 [BUG-2650]."""
